@@ -1262,6 +1262,42 @@
         <div id="teacherGradeList"></div>
       </div>
     </section>
+
+    <section id="tab-students" class="tab-panel">
+      <div class="card">
+        <h2>👩‍🏫 學生名單（僅導師模式）</h2>
+        <p style="font-size:12.5px;color:var(--muted);">基本資料、補習科目、週一至週六補習／才藝安排，變更自動存檔。</p>
+        <input type="text" id="rosterSearch" placeholder="搜尋學生姓名" oninput="renderStudentRoster()" style="margin:10px 0;" />
+        <div id="studentRosterList"></div>
+      </div>
+      <div class="card">
+        <h3 id="rosterFormTitle">新增學生</h3>
+        <label>學生姓名（必填）</label><input type="text" id="rosterName" />
+        <label>學校</label><input type="text" id="rosterSchool" placeholder="例：○○國中" />
+        <label>班級／座號</label><input type="text" id="rosterClassSeat" placeholder="例：208班 15號" />
+        <label>家長聯絡電話</label><input type="text" id="rosterParentPhone" />
+        <label>有補習的科目</label>
+        <div id="rosterSubjects" style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 12px;">
+          <label><input type="checkbox" value="國文"> 國文</label>
+          <label><input type="checkbox" value="英文"> 英文</label>
+          <label><input type="checkbox" value="數學"> 數學</label>
+          <label><input type="checkbox" value="自然"> 自然</label>
+          <label><input type="checkbox" value="社會"> 社會</label>
+        </div>
+        <label>週一至週六補習／才藝安排</label>
+        <div style="display:grid;gap:8px;margin:6px 0 12px;">
+          <input type="text" id="rosterMon" placeholder="週一：例 文鼎數學 18:30–20:30" />
+          <input type="text" id="rosterTue" placeholder="週二：例 英文補習／鋼琴" />
+          <input type="text" id="rosterWed" placeholder="週三" />
+          <input type="text" id="rosterThu" placeholder="週四" />
+          <input type="text" id="rosterFri" placeholder="週五" />
+          <input type="text" id="rosterSat" placeholder="週六：例 才藝課程" />
+        </div>
+        <label>備註</label><textarea id="rosterNote" rows="2" placeholder="其他注意事項"></textarea>
+        <button type="button" class="btn-primary" style="margin-top:12px;" onclick="saveStudentRoster()">儲存學生</button>
+        <button type="button" class="btn-ghost" onclick="resetStudentRosterForm()">取消編輯</button>
+      </div>
+    </section>
   </main>
 
   <!-- 導師密碼登入視窗 -->
@@ -1300,6 +1336,9 @@
     </button>
     <button type="button" class="nav-btn" data-tab="rules" onclick="switchTab('rules')">
       <span class="ico">📜</span>獎懲
+    </button>
+    <button type="button" class="nav-btn" id="studentsNavBtn" data-tab="students" onclick="switchTab('students')" style="display:none;">
+      <span class="ico">🧑‍🎓</span>名單
     </button>
     <button type="button" class="nav-btn" data-tab="grades" onclick="switchTab('grades')">
       <span class="ico">🧮</span>成績
@@ -1363,6 +1402,10 @@
       document.getElementById("gradeOverviewModeTag").textContent = isTeacherMode
         ? "導師模式：可查看全部、代填與編輯成績"
         : "僅導師模式可見";
+      const studentsNav = document.getElementById("studentsNavBtn");
+      if (studentsNav) studentsNav.style.display = isTeacherMode ? "" : "none";
+      if (!isTeacherMode && document.getElementById("tab-students").classList.contains("active")) switchTab("home");
+      renderStudentRoster();
       renderTermOptionsEditor();
       renderScheduleList();
       renderDutyList();
@@ -1476,6 +1519,8 @@
     ];
 
     let storageQuotaMB = 200;
+    let studentRoster = [];
+    let editingRosterId = null;
 
     // 存檔與讀檔
     function saveAllDataToStorage(showToast = false) {
@@ -1488,6 +1533,7 @@
         classRulesData,
         examTermOptions,
         studentGradeStore,
+        studentRoster,
         storageQuotaMB
       };
       try {
@@ -1524,6 +1570,7 @@
           examTermOptions = data.examTermOptions;
         }
         if (Array.isArray(data.studentGradeStore)) studentGradeStore = data.studentGradeStore;
+        if (Array.isArray(data.studentRoster)) studentRoster = data.studentRoster;
         if (data.storageQuotaMB) storageQuotaMB = Number(data.storageQuotaMB) || 200;
         if (data.savedAt) {
           document.getElementById("saveStatusSub").textContent = `已載入存檔（${data.savedAt.slice(-8)}）`;
@@ -1619,6 +1666,65 @@
     }
 
     // 3. 分頁切換
+
+    // 學生名單（導師模式）
+    const ROSTER_DAYS = [["mon","週一"],["tue","週二"],["wed","週三"],["thu","週四"],["fri","週五"],["sat","週六"]];
+    function escHtml(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+    function renderStudentRoster(){
+      const box=document.getElementById("studentRosterList"); if(!box) return;
+      const q=(document.getElementById("rosterSearch").value||"").trim();
+      const list=studentRoster.filter(st=>!q||st.name.includes(q));
+      if(!list.length){box.innerHTML='<p style="color:var(--muted);font-size:13px;">尚無學生資料，請在下方新增。</p>';return;}
+      box.innerHTML=list.map(st=>{
+        const days=ROSTER_DAYS.filter(([k])=>st.schedule&&st.schedule[k]).map(([k,label])=>`<div>${label}：${escHtml(st.schedule[k])}</div>`).join("");
+        return `<div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;">
+          <strong>${escHtml(st.name)}</strong> <span style="color:var(--muted);font-size:12.5px;">${escHtml(st.school)} ${escHtml(st.classSeat)}</span>
+          <div style="font-size:13px;margin-top:6px;">補習科目：${escHtml((st.subjects||[]).join("、")||"未填")}</div>
+          ${st.parentPhone?`<div style="font-size:13px;">家長電話：${escHtml(st.parentPhone)}</div>`:""}
+          <div style="font-size:13px;margin-top:6px;">${days||"週一至週六安排未填"}</div>
+          ${st.note?`<div style="font-size:13px;color:var(--muted);">備註：${escHtml(st.note)}</div>`:""}
+          <button type="button" class="btn-ghost" onclick="editStudentRoster(${st.id})">編輯</button>
+          <button type="button" class="btn-ghost" onclick="deleteStudentRoster(${st.id})">刪除</button>
+        </div>`;}).join("");
+    }
+    function saveStudentRoster(){
+      const name=document.getElementById("rosterName").value.trim();
+      if(!name){alert("請輸入學生姓名");return;}
+      const data={name,
+        school:document.getElementById("rosterSchool").value.trim(),
+        classSeat:document.getElementById("rosterClassSeat").value.trim(),
+        parentPhone:document.getElementById("rosterParentPhone").value.trim(),
+        subjects:[...document.querySelectorAll("#rosterSubjects input:checked")].map(el=>el.value),
+        schedule:{mon:rosterMon.value.trim(),tue:rosterTue.value.trim(),wed:rosterWed.value.trim(),thu:rosterThu.value.trim(),fri:rosterFri.value.trim(),sat:rosterSat.value.trim()},
+        note:document.getElementById("rosterNote").value.trim()};
+      if(editingRosterId){const i=studentRoster.findIndex(st=>st.id===editingRosterId); if(i>=0) studentRoster[i]={...studentRoster[i],...data};}
+      else studentRoster.push({id:Date.now(),...data});
+      resetStudentRosterForm(); renderStudentRoster(); saveAllDataToStorage(false);
+    }
+    function editStudentRoster(id){
+      const st=studentRoster.find(x=>x.id===id); if(!st) return;
+      editingRosterId=id;
+      document.getElementById("rosterFormTitle").textContent="編輯學生："+st.name;
+      rosterName.value=st.name||""; rosterSchool.value=st.school||""; rosterClassSeat.value=st.classSeat||"";
+      rosterParentPhone.value=st.parentPhone||""; rosterNote.value=st.note||"";
+      document.querySelectorAll("#rosterSubjects input").forEach(el=>el.checked=(st.subjects||[]).includes(el.value));
+      const sc=st.schedule||{}; rosterMon.value=sc.mon||""; rosterTue.value=sc.tue||""; rosterWed.value=sc.wed||"";
+      rosterThu.value=sc.thu||""; rosterFri.value=sc.fri||""; rosterSat.value=sc.sat||"";
+      document.getElementById("rosterName").scrollIntoView({behavior:"smooth"});
+    }
+    function deleteStudentRoster(id){
+      const st=studentRoster.find(x=>x.id===id);
+      if(!confirm("確定刪除學生「"+(st?st.name:"")+"」嗎？")) return;
+      studentRoster=studentRoster.filter(x=>x.id!==id);
+      renderStudentRoster(); saveAllDataToStorage(false);
+    }
+    function resetStudentRosterForm(){
+      editingRosterId=null;
+      document.getElementById("rosterFormTitle").textContent="新增學生";
+      ["rosterName","rosterSchool","rosterClassSeat","rosterParentPhone","rosterMon","rosterTue","rosterWed","rosterThu","rosterFri","rosterSat","rosterNote"].forEach(id=>document.getElementById(id).value="");
+      document.querySelectorAll("#rosterSubjects input").forEach(el=>el.checked=false);
+    }
+
     function switchTab(tabId) {
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
       document.getElementById(`tab-${tabId}`).classList.add("active");
@@ -2134,6 +2240,10 @@
       examTermOptions.push(val);
       input.value = "";
       renderTermSelect(val);
+      const studentsNav = document.getElementById("studentsNavBtn");
+      if (studentsNav) studentsNav.style.display = isTeacherMode ? "" : "none";
+      if (!isTeacherMode && document.getElementById("tab-students").classList.contains("active")) switchTab("home");
+      renderStudentRoster();
       renderTermOptionsEditor();
       saveAllDataToStorage(false);
     }
@@ -2156,6 +2266,10 @@
       });
 
       renderTermSelect(nextVal);
+      const studentsNav = document.getElementById("studentsNavBtn");
+      if (studentsNav) studentsNav.style.display = isTeacherMode ? "" : "none";
+      if (!isTeacherMode && document.getElementById("tab-students").classList.contains("active")) switchTab("home");
+      renderStudentRoster();
       renderTermOptionsEditor();
       renderTeacherGradeOverview();
       saveAllDataToStorage(false);
@@ -2171,6 +2285,10 @@
       if (!confirm(`確定要移除下拉選單中的「${target}」嗎？`)) return;
       examTermOptions.splice(idx, 1);
       renderTermSelect();
+      const studentsNav = document.getElementById("studentsNavBtn");
+      if (studentsNav) studentsNav.style.display = isTeacherMode ? "" : "none";
+      if (!isTeacherMode && document.getElementById("tab-students").classList.contains("active")) switchTab("home");
+      renderStudentRoster();
       renderTermOptionsEditor();
       saveAllDataToStorage(false);
     }
@@ -2823,7 +2941,11 @@
       document.getElementById("studentNameInput").value = st.studentName;
       if (!examTermOptions.includes(ex.term)) {
         examTermOptions.push(ex.term);
-        renderTermOptionsEditor();
+        const studentsNav = document.getElementById("studentsNavBtn");
+      if (studentsNav) studentsNav.style.display = isTeacherMode ? "" : "none";
+      if (!isTeacherMode && document.getElementById("tab-students").classList.contains("active")) switchTab("home");
+      renderStudentRoster();
+      renderTermOptionsEditor();
       }
       renderTermSelect(ex.term);
       document.getElementById("classRank").value = ex.classRank;
