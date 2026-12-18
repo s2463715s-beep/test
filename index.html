@@ -1325,6 +1325,7 @@
         <div class="section-title">🎮 遊戲中心</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
           <button type="button" class="btn-primary" style="padding:14px;" onclick="setGameMode('vocab')">🔤 英文單字</button>
+          <button type="button" class="btn-primary" style="padding:14px;background:#8b5cf6;" onclick="setGameMode('chem')">🧪 化學元素</button>
         </div>
         <div id="gameTitle" style="font-weight:800;font-size:18px;">🔤 英文單字大挑戰</div>
         <div style="display:flex;justify-content:space-between;font-weight:700;margin:10px 0;flex-wrap:wrap;gap:8px;">
@@ -3685,10 +3686,11 @@
     let gameScore=0, gameStreak=0, gameRound=0, gameAnswer="";
 
 
+    const ELEMENTS=[["H", "氫"], ["He", "氦"], ["Li", "鋰"], ["Be", "鈹"], ["B", "硼"], ["C", "碳"], ["N", "氮"], ["O", "氧"], ["F", "氟"], ["Ne", "氖"], ["Na", "鈉"], ["Mg", "鎂"], ["Al", "鋁"], ["Si", "矽"], ["P", "磷"], ["S", "硫"], ["Cl", "氯"], ["Ar", "氬"], ["K", "鉀"], ["Ca", "鈣"], ["Fe", "鐵"], ["Cu", "銅"], ["Zn", "鋅"], ["Ag", "銀"], ["Au", "金"], ["Hg", "汞"], ["Pb", "鉛"], ["Sn", "錫"], ["I", "碘"], ["Br", "溴"], ["Mn", "錳"], ["Cr", "鉻"], ["Ni", "鎳"], ["Co", "鈷"], ["Ba", "鋇"], ["Sr", "鍶"], ["W", "鎢"], ["Pt", "鉑"], ["U", "鈾"], ["Ti", "鈦"]];
     let gameMode="vocab";
     function setGameMode(m){
       gameMode=m;
-      document.getElementById("gameTitle").textContent = m==="vocab" ? "🔤 英文單字大挑戰" : "🧮 數學快算挑戰";
+      document.getElementById("gameTitle").textContent = m==="vocab" ? "🔤 英文單字大挑戰" : "🧪 化學元素符號挑戰";
       document.getElementById("gameWord").textContent="準備好了嗎？";
       document.getElementById("gameOptions").innerHTML="";
       loadGameRank();
@@ -3715,7 +3717,7 @@
       const name=(document.getElementById("gameName").value||"").trim();
       if(name && gameScore>0){
         fetch(GRADE_INBOX_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
-          body:JSON.stringify({name,exam:(gameMode==="vocab"?"單字遊戲排行榜":"數學遊戲排行榜"),subjects:"",total:gameScore,rank:"",note:""})});
+          body:JSON.stringify({name,exam:(gameMode==="vocab"?"單字遊戲排行榜":"化學遊戲排行榜"),subjects:"",total:gameScore,rank:"",note:""})});
         setTimeout(loadGameRank,1500);
       }
     }
@@ -3725,7 +3727,7 @@
         const res=await fetch(GRADE_INBOX_URL+"?t="+Date.now());
         const rows=await res.json();
         const best={};
-        rows.filter(r=>r[2]===(gameMode==="vocab"?"單字遊戲排行榜":"數學遊戲排行榜")).forEach(r=>{ if(!best[r[1]]||Number(r[4])>best[r[1]]) best[r[1]]=Number(r[4]); });
+        rows.filter(r=>r[2]===(gameMode==="vocab"?"單字遊戲排行榜":"化學遊戲排行榜")).forEach(r=>{ if(!best[r[1]]||Number(r[4])>best[r[1]]) best[r[1]]=Number(r[4]); });
         const arr=Object.entries(best).sort((a,b)=>b[1]-a[1]).slice(0,10);
         const medals=["🥇","🥈","🥉"];
         el.innerHTML=arr.length?arr.map((x,i)=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;"><span>${medals[i]||(i+1)+"."} ${x[0]}</span><b>${x[1]} 分</b></div>`).join(""):"還沒有人上榜，快來挑戰！";
@@ -3734,6 +3736,20 @@
 
     function nextVocabQuestion(){
       gameRound++;
+      if(gameMode==="chem"){
+        const idx=Math.floor(Math.random()*ELEMENTS.length);
+        const [sym,name]=ELEMENTS[idx]; gameAnswer=name;
+        const opts=new Set([name]);
+        while(opts.size<4) opts.add(ELEMENTS[Math.floor(Math.random()*ELEMENTS.length)][1]);
+        const arr=[...opts].sort(()=>Math.random()-0.5);
+        document.getElementById("gameWord").textContent=sym;
+        document.getElementById("gameScore").textContent=gameScore;
+        document.getElementById("gameStreak").textContent=gameStreak;
+        document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLives,0))||"💔";
+        document.getElementById("gameMsg").textContent="這是什麼元素？";
+        document.getElementById("gameOptions").innerHTML=arr.map(o=>`<button type="button" class="btn-ghost" style="padding:14px;font-size:18px;" onclick="answerVocab(this,'${o}')">${o}</button>`).join("");
+        return;
+      }
       if(gameMode==="math"){
         const a=Math.floor(Math.random()*90)+10, b=Math.floor(Math.random()*90)+10;
         const ops=["+","-","×"]; const op=ops[Math.floor(Math.random()*3)];
