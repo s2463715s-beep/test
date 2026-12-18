@@ -965,6 +965,12 @@
           </div>
         </div>
         <button type="button" class="btn-accent" onclick="addDutyStudent()">＋ 新增值日生 / 累加次數</button>
+        <div style="margin-top:12px;padding:10px;border:1px solid #fde68a;border-radius:10px;background:#fffbeb;">
+          <strong>📥 學生銷次待確認</strong>
+          <button type="button" class="btn-ghost" onclick="loadDutyInbox()">重新整理</button>
+          <button type="button" class="btn-primary" onclick="confirmDutyInbox()">全部確認扣次</button>
+          <div id="dutyInboxList" style="font-size:13px;margin-top:6px;">載入中…</div>
+        </div>
       </div>
 
       <div class="card">
@@ -1424,7 +1430,7 @@
       renderClassRules();
       if (isTeacherMode) {
         renderTeacherGradeOverview();
-        setTimeout(loadGradeInbox, 300);
+        setTimeout(loadGradeInbox, 300); setTimeout(loadDutyInbox, 300);
       }
     }
 
@@ -1639,6 +1645,36 @@
       renderTeacherGradeOverview();
       saveAllDataToStorage(false);
       alert(`已匯入 ${count} 筆（成績／值日生銷次）`); renderDutyList();
+    }
+
+    let dutyInboxRows = [];
+    async function loadDutyInbox() {
+      const el = document.getElementById("dutyInboxList");
+      if (!el) return;
+      try {
+        const res = await fetch(GRADE_INBOX_URL + "?t=" + Date.now());
+        const rows = await res.json();
+        dutyInboxRows = rows.filter(r => r[2] === "值日生銷次");
+        el.innerHTML = dutyInboxRows.length ? dutyInboxRows.slice().reverse().map(r =>
+          `<div style="padding:5px 0;border-bottom:1px solid #eee;">${new Date(r[0]).toLocaleString("zh-TW")}｜<b>${r[1]}</b>｜${r[3]}</div>`).join("")
+          : "目前沒有學生銷次待確認";
+      } catch(e) { el.textContent = "讀取失敗，請按重新整理"; }
+    }
+    async function confirmDutyInbox() {
+      if (!dutyInboxRows.length) await loadDutyInbox();
+      let count = 0;
+      for (const r of dutyInboxRows) {
+        const d = dutyRecords.find(x => x.name === r[1]);
+        if (d && Number(d.remaining) > 0) {
+          d.remaining = Number(d.remaining) - 1;
+          d.logs = d.logs || [];
+          d.logs.unshift(`${new Date(r[0]).getMonth()+1}/${new Date(r[0]).getDate()} 已銷 1 次：${r[3]}`);
+          count++;
+        }
+      }
+      renderDutyList();
+      saveAllDataToStorage(false);
+      alert(`已確認 ${count} 筆銷次並同步`);
     }
     function syncNow() {
       if (!localStorage.getItem("ghSyncToken")) { setupGitHubSync(); return; }
