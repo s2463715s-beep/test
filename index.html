@@ -1628,8 +1628,9 @@
           if (cur.ok) sha = (await cur.json()).sha;
           const body = {message:"更新同步鑰匙（加密）", content:btoa(JSON.stringify(cfg))};
           if (sha) body.sha = sha;
-          await fetch(`https://api.github.com/repos/${GH_REPO}/contents/sync-config.json`, {method:"PUT", headers:{Accept:"application/vnd.github+json", Authorization:"Bearer "+token, "Content-Type":"application/json"}, body:JSON.stringify(body)});
-        } catch(e) { console.warn(e); }
+          const putRes = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/sync-config.json`, {method:"PUT", headers:{Accept:"application/vnd.github+json", Authorization:"Bearer "+token, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+          if (!putRes.ok) alert("同步鑰匙存入失敗，代碼 " + putRes.status + "，請截圖給 Muse");
+        } catch(e) { alert("同步鑰匙存入失敗：" + e.message); }
       }
       alert("已設定完成，之後任何裝置只要登入導師模式就會自動同步，不用再貼 token");
       saveAllDataToStorage(false);
