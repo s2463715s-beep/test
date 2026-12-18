@@ -3669,10 +3669,15 @@
     }
 
     async function exportAllGradesPDF() {
-      await downloadClassReportCardPdf();
+      try { await downloadClassReportCardPdf(); }
+      catch(e) { alert("PDF 產生失敗：" + e.message); }
     }
 
     async function exportSelectedStudentPDF() {
+      try { await exportSelectedStudentPDFInner(); }
+      catch(e) { alert("PDF 產生失敗：" + e.message); }
+    }
+    async function exportSelectedStudentPDFInner() {
       const selVal = document.getElementById("pdfStudentFilter").value;
       if (selVal === "ALL") {
         await downloadClassReportCardPdf();
