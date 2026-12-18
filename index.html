@@ -1383,6 +1383,7 @@
       const hash = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
       if (hash === TEACHER_PASSWORD_HASH) {
         isTeacherMode = true;
+        unlockSyncWithPassword(input);
         closeLoginModal();
         const btn = document.getElementById("modeToggleBtn");
         btn.textContent = "👩‍🏫 導師模式（登出）";
@@ -1581,9 +1582,56 @@
       saveAllDataToStorage(false);
       const el=document.getElementById("saveStatusSub"); if(el) el.textContent="同步中…";
     }
-    function setupGitHubSync() {
-      const t = prompt("貼上你的 GitHub token（只存在這台裝置，不會上傳到網站程式）");
-      if (t) { localStorage.setItem("ghSyncToken", t.trim()); alert("已設定，之後導師模式的修改會自動同步到 GitHub"); saveAllDataToStorage(false); }
+
+    // 同步鑰匙加密保管：用導師密碼加密 token 存 GitHub，其他裝置輸入導師密碼即可自動同步
+    async function deriveKey(password, salt) {
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:100000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+    }
+    const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+    const unb64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+    async function encryptToken(token, password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveKey(password, salt);
+      const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(token));
+      return {salt:b64(salt), iv:b64(iv), data:b64(ct)};
+    }
+    async function decryptToken(cfg, password) {
+      const key = await deriveKey(password, unb64(cfg.salt));
+      const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(cfg.iv)}, key, unb64(cfg.data));
+      return new TextDecoder().decode(pt);
+    }
+    async function unlockSyncWithPassword(password) {
+      try {
+        const res = await fetch(`https://raw.githubusercontent.com/${GH_REPO}/main/sync-config.json?t=${Date.now()}`, {cache:"no-store"});
+        if (!res.ok) return;
+        const cfg = await res.json();
+        const token = await decryptToken(cfg, password);
+        localStorage.setItem("ghSyncToken", token);
+        const el=document.getElementById("saveStatusSub"); if(el) el.textContent="同步已啟用";
+      } catch(e) { console.warn("同步解鎖失敗", e); }
+    }
+
+    async function setupGitHubSync() {
+      const t = prompt("貼上你的 GitHub token（會用導師密碼加密後保管，其他裝置只要輸入導師密碼就能同步）");
+      if (!t) return;
+      const token = t.trim();
+      localStorage.setItem("ghSyncToken", token);
+      const pwd = prompt("再輸入一次導師密碼，用來加密保管這把鑰匙");
+      if (pwd) {
+        try {
+          const cfg = await encryptToken(token, pwd);
+          let sha = null;
+          const cur = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/sync-config.json`, {headers:{Accept:"application/vnd.github+json"}});
+          if (cur.ok) sha = (await cur.json()).sha;
+          const body = {message:"更新同步鑰匙（加密）", content:btoa(JSON.stringify(cfg))};
+          if (sha) body.sha = sha;
+          await fetch(`https://api.github.com/repos/${GH_REPO}/contents/sync-config.json`, {method:"PUT", headers:{Accept:"application/vnd.github+json", Authorization:"Bearer "+token, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+        } catch(e) { console.warn(e); }
+      }
+      alert("已設定完成，之後任何裝置只要登入導師模式就會自動同步，不用再貼 token");
+      saveAllDataToStorage(false);
     }
 
     // 存檔與讀檔
