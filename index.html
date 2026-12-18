@@ -1540,7 +1540,7 @@
         if (data && Object.keys(data).length) {
           if (data.homeConfig) homeConfig = {...homeConfig, ...data.homeConfig};
           if (Array.isArray(data.scheduleData)) scheduleData = data.scheduleData;
-          if (Array.isArray(data.dutyRecords)) dutyRecords = data.dutyRecords;
+          if (Array.isArray(data.dutyRecords)) dutyRecords = data.dutyRecords.map(d => ({...d, remaining: Number(d.remaining) || 0, logs: Array.isArray(d.logs) ? d.logs : []}));
           if (data.scholarshipPolicy) scholarshipPolicy = {...scholarshipPolicy, ...data.scholarshipPolicy};
           if (Array.isArray(data.classRulesData)) classRulesData = data.classRulesData;
           if (Array.isArray(data.examTermOptions) && data.examTermOptions.length) examTermOptions = data.examTermOptions;
@@ -1623,7 +1623,7 @@
         const data = JSON.parse(raw);
         if (data.homeConfig) homeConfig = { ...homeConfig, ...data.homeConfig };
         if (Array.isArray(data.scheduleData)) scheduleData = data.scheduleData;
-        if (Array.isArray(data.dutyRecords)) dutyRecords = data.dutyRecords;
+        if (Array.isArray(data.dutyRecords)) dutyRecords = data.dutyRecords.map(d => ({...d, remaining: Number(d.remaining) || 0, logs: Array.isArray(d.logs) ? d.logs : []}));
         if (data.scholarshipPolicy) scholarshipPolicy = { ...scholarshipPolicy, ...data.scholarshipPolicy };
         if (Array.isArray(data.classRulesData)) classRulesData = data.classRulesData;
         if (Array.isArray(data.examTermOptions) && data.examTermOptions.length > 0) {
@@ -2025,12 +2025,12 @@
         }
       }
 
-      const target = dutyRecords.find(d => d.id === id);
-      if (!target || target.remaining <= 0) return;
+      const target = dutyRecords.find(d => String(d.id) === String(id));
+      if (!target || Number(target.remaining) <= 0) return;
 
       const today = new Date();
       const dateStr = `${today.getMonth() + 1}/${today.getDate()}`;
-      target.remaining -= 1;
+      target.remaining = Number(target.remaining) - 1;
       target.logs.unshift(`${dateStr} 已銷 1 次：${work}`);
       renderDutyList();
       saveAllDataToStorage(false);
@@ -2054,7 +2054,7 @@
 
       const existing = dutyRecords.find(d => d.name === name);
       if (existing) {
-        existing.remaining += count;
+        existing.remaining = (Number(existing.remaining) || 0) + count;
       } else {
         dutyRecords.unshift({ id: Date.now(), name, remaining: count, logs: [] });
       }
@@ -2065,16 +2065,16 @@
     }
 
     function adjustDutyCount(id, delta) {
-      const target = dutyRecords.find(d => d.id === id);
+      const target = dutyRecords.find(d => String(d.id) === String(id));
       if (!target) return;
-      target.remaining = Math.max(0, target.remaining + delta);
+      target.remaining = Math.max(0, (Number(target.remaining) || 0) + delta);
       renderDutyList();
       saveAllDataToStorage(false);
     }
 
     function deleteDutyStudent(id) {
       if (!confirm("確定要刪除這筆值日生紀錄嗎？")) return;
-      dutyRecords = dutyRecords.filter(d => d.id !== id);
+      dutyRecords = dutyRecords.filter(d => String(d.id) !== String(id));
       renderDutyList();
       saveAllDataToStorage(false);
     }
