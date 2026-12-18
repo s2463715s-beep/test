@@ -832,7 +832,7 @@
 
       <div class="teacher-panel" id="teacherHomePanel">
         <div class="teacher-save-bar">
-          <span>👩‍🏫 <strong>導師模式已開啟</strong>（變更自動存檔並同步 GitHub） <button type="button" class="btn-ghost" onclick="setupGitHubSync()">設定 GitHub 同步</button></span>
+          <span>👩‍🏫 <strong>導師模式已開啟</strong>（變更自動存檔並同步 GitHub） <button type="button" class="btn-ghost" onclick="setupGitHubSync()">設定 GitHub 同步</button> <button type="button" class="btn-primary" onclick="syncNow()">立即同步</button></span>
           <button type="button" class="btn-sm" onclick="saveAllDataToStorage(true)">💾 立即存檔</button>
         </div>
         <div class="section-title" style="margin-bottom:8px;">
@@ -1571,6 +1571,11 @@
         } catch(e) { console.warn("GitHub 同步失敗", e); }
       }, 1500);
     }
+    function syncNow() {
+      if (!localStorage.getItem("ghSyncToken")) { setupGitHubSync(); return; }
+      saveAllDataToStorage(false);
+      const el=document.getElementById("saveStatusSub"); if(el) el.textContent="同步中…";
+    }
     function setupGitHubSync() {
       const t = prompt("貼上你的 GitHub token（只存在這台裝置，不會上傳到網站程式）");
       if (t) { localStorage.setItem("ghSyncToken", t.trim()); alert("已設定，之後導師模式的修改會自動同步到 GitHub"); saveAllDataToStorage(false); }
@@ -1595,7 +1600,7 @@
         saveToGitHub(payload);
         document.getElementById("saveStatusSub").textContent = `已存檔（${payload.savedAt.slice(-8)}）`;
         if (showToast) {
-          alert(`已成功存檔至瀏覽器本機空間！\n存檔時間：${payload.savedAt}`);
+          alert(localStorage.getItem("ghSyncToken") ? `已存檔並同步到 GitHub！\n存檔時間：${payload.savedAt}` : `已存檔（尚未設定 GitHub 同步，請點「設定 GitHub 同步」）\n存檔時間：${payload.savedAt}`);
         }
       } catch (err) {
         alert("儲存空間不足或瀏覽器封鎖本機儲存，建議降低證明照片數量或匯出備份檔。");
