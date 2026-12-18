@@ -832,7 +832,7 @@
 
       <div class="teacher-panel" id="teacherHomePanel">
         <div class="teacher-save-bar">
-          <span>👩‍🏫 <strong>導師模式已開啟</strong>（所有變更自動存檔，也可隨時點按右側存檔按鈕）</span>
+          <span>👩‍🏫 <strong>導師模式已開啟</strong>（變更自動存檔並同步 GitHub） <button type="button" class="btn-ghost" onclick="setupGitHubSync()">設定 GitHub 同步</button></span>
           <button type="button" class="btn-sm" onclick="saveAllDataToStorage(true)">💾 立即存檔</button>
         </div>
         <div class="section-title" style="margin-bottom:8px;">
@@ -1525,6 +1525,57 @@
     let studentRoster = [{"id": 1, "name": "許芯睿", "school": "黎明國中", "className": "6", "subjects": "數B、自", "schedule": {}}, {"id": 2, "name": "沈映宇", "school": "黎明國中", "className": "3", "subjects": "英1H、數B、自", "schedule": {}}, {"id": 3, "name": "黃允藝", "school": "黎明國中", "className": "4", "subjects": "數B、自", "schedule": {}}, {"id": 4, "name": "溫晨忻", "school": "黎明國中", "className": "3", "subjects": "英1H、數B、自", "schedule": {}}, {"id": 5, "name": "孟睿杰", "school": "黎明國中", "className": "6", "subjects": "數A", "schedule": {}}, {"id": 6, "name": "葉妤瑩", "school": "惠文國中", "className": "6", "subjects": "數A、自", "schedule": {}}, {"id": 7, "name": "蔡亞芯", "school": "惠文國中", "className": "2", "subjects": "數A、自", "schedule": {}}, {"id": 8, "name": "簡暐儒", "school": "惠文國中", "className": "4", "subjects": "數B、自", "schedule": {}}, {"id": 9, "name": "陳巧涵", "school": "黎明國中", "className": "6", "subjects": "數A", "schedule": {}}, {"id": 10, "name": "劉肯軒", "school": "惠文國中", "className": "10", "subjects": "數B、自", "schedule": {}}, {"id": 11, "name": "簡廷恩", "school": "惠文國中", "className": "7", "subjects": "英1K、自", "schedule": {}}, {"id": 12, "name": "郭嘉煜", "school": "黎明國中", "className": "10", "subjects": "數A、自", "schedule": {}}, {"id": 13, "name": "劉杰翰", "school": "黎明國中", "className": "4", "subjects": "數A", "schedule": {}}, {"id": 14, "name": "陳珮語", "school": "黎明國中", "className": "7", "subjects": "數A、自", "schedule": {}}, {"id": 15, "name": "鄭晴予", "school": "惠文國中", "className": "4", "subjects": "英1K、數B、自", "schedule": {}}, {"id": 16, "name": "張庭杰", "school": "黎明國中", "className": "8", "subjects": "數A", "schedule": {}}, {"id": 17, "name": "王若瑩", "school": "大墩國中", "className": "", "subjects": "英1K、自", "schedule": {}}, {"id": 18, "name": "柳兆軒", "school": "大墩國中", "className": "5", "subjects": "英1K、數A、自", "schedule": {}}, {"id": 19, "name": "黃品睿", "school": "黎明國中", "className": "10", "subjects": "英1H、數B、自", "schedule": {}}, {"id": 20, "name": "王康寬", "school": "明道國中", "className": "", "subjects": "數A、自", "schedule": {}}, {"id": 21, "name": "田蕎羽", "school": "黎明國中", "className": "9", "subjects": "數B、自", "schedule": {}}, {"id": 22, "name": "盧彥理", "school": "萬和國中", "className": "7", "subjects": "數A、自", "schedule": {}}, {"id": 23, "name": "謝毓宸", "school": "惠文國中", "className": "4", "subjects": "英1K、數B、自", "schedule": {}}, {"id": 24, "name": "蔡昕寬", "school": "惠文國中", "className": "5", "subjects": "數A、數B", "schedule": {}}, {"id": 25, "name": "陳思辰", "school": "惠文國中", "className": "", "subjects": "數B", "schedule": {}}, {"id": 26, "name": "葉恩寧", "school": "萬和國中", "className": "", "subjects": "英1H、數B、自", "schedule": {}}, {"id": 27, "name": "王沛淳", "school": "大墩國中", "className": "1", "subjects": "數A", "schedule": {}}, {"id": 28, "name": "余丞恩", "school": "明道國中", "className": "8", "subjects": "數A、自", "schedule": {}}, {"id": 29, "name": "陳紗齊", "school": "黎明國中", "className": "8", "subjects": "數B、自", "schedule": {}}, {"id": 30, "name": "謝泱泱", "school": "明道國中", "className": "", "subjects": "數A、自", "schedule": {}}, {"id": 31, "name": "柯丞叡", "school": "黎明國中", "className": "10", "subjects": "數A", "schedule": {}}, {"id": 32, "name": "李杰宸", "school": "惠文國中", "className": "9", "subjects": "數A、自", "schedule": {}}, {"id": 33, "name": "李語恬", "school": "大墩國中", "className": "1", "subjects": "數A", "schedule": {}}, {"id": 34, "name": "吳柏宏", "school": "黎明國中", "className": "5", "subjects": "國、英1H、數B、自", "schedule": {}}, {"id": 35, "name": "林雨臻", "school": "惠文國中", "className": "5", "subjects": "數B", "schedule": {}}, {"id": 36, "name": "彭盈盈", "school": "大業國中", "className": "", "subjects": "數B、自", "schedule": {}}, {"id": 37, "name": "蔡昀霏", "school": "黎明國中", "className": "4", "subjects": "數B、自", "schedule": {}}, {"id": 38, "name": "劉宗穎", "school": "黎明國中", "className": "10", "subjects": "數B、自", "schedule": {}}, {"id": 39, "name": "陳宇蕙", "school": "黎明國中", "className": "3", "subjects": "自", "schedule": {}}, {"id": 40, "name": "易品頡", "school": "黎明國中", "className": "3", "subjects": "數A", "schedule": {}}, {"id": 41, "name": "張辰羽", "school": "黎明國中", "className": "6", "subjects": "英", "schedule": {}}, {"id": 42, "name": "吳宇哲", "school": "黎明國中", "className": "3", "subjects": "英、數B、自", "schedule": {}}, {"id": 43, "name": "魏天又", "school": "黎明國中", "className": "4", "subjects": "自", "schedule": {}}];
     let editingRosterId = null;
 
+
+    // GitHub 雲端同步：讀取 data.json；導師裝置存有 token 時自動提交
+    const GH_REPO = "s2463715s-beep/test";
+    let ghDataSha = null;
+    async function loadFromGitHub() {
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json`, {headers:{Accept:"application/vnd.github+json"}});
+        if (!res.ok) return;
+        const d = await res.json();
+        ghDataSha = d.sha;
+        const text = decodeURIComponent(escape(atob(d.content.replace(/\n/g, ""))));
+        const data = JSON.parse(text);
+        if (data && Object.keys(data).length) {
+          if (data.homeConfig) homeConfig = {...homeConfig, ...data.homeConfig};
+          if (Array.isArray(data.scheduleData)) scheduleData = data.scheduleData;
+          if (Array.isArray(data.dutyRecords)) dutyRecords = data.dutyRecords;
+          if (data.scholarshipPolicy) scholarshipPolicy = {...scholarshipPolicy, ...data.scholarshipPolicy};
+          if (Array.isArray(data.classRulesData)) classRulesData = data.classRulesData;
+          if (Array.isArray(data.examTermOptions) && data.examTermOptions.length) examTermOptions = data.examTermOptions;
+          if (Array.isArray(data.studentGradeStore)) studentGradeStore = data.studentGradeStore;
+          if (Array.isArray(data.studentRoster) && data.studentRoster.length) studentRoster = data.studentRoster;
+          renderHomeConfig(); renderScheduleList(); renderDutyList(); renderClassRules(); renderStudentRoster();
+          const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已從 GitHub 同步";
+        }
+      } catch(e) { console.warn("GitHub 同步讀取失敗", e); }
+    }
+    let ghSaveTimer = null;
+    function saveToGitHub(payload) {
+      const token = localStorage.getItem("ghSyncToken");
+      if (!token || !isTeacherMode) return;
+      clearTimeout(ghSaveTimer);
+      ghSaveTimer = setTimeout(async () => {
+        try {
+          const body = {message:"班級資料同步", content:btoa(unescape(encodeURIComponent(JSON.stringify(payload))))};
+          if (ghDataSha) body.sha = ghDataSha;
+          const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json`, {
+            method:"PUT",
+            headers:{Accept:"application/vnd.github+json", Authorization:"Bearer "+token, "Content-Type":"application/json"},
+            body: JSON.stringify(body)
+          });
+          if (res.ok) { const d = await res.json(); ghDataSha = d.content.sha;
+            const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已同步到 GitHub";
+          } else console.warn("GitHub 同步失敗", res.status);
+        } catch(e) { console.warn("GitHub 同步失敗", e); }
+      }, 1500);
+    }
+    function setupGitHubSync() {
+      const t = prompt("貼上你的 GitHub token（只存在這台裝置，不會上傳到網站程式）");
+      if (t) { localStorage.setItem("ghSyncToken", t.trim()); alert("已設定，之後導師模式的修改會自動同步到 GitHub"); saveAllDataToStorage(false); }
+    }
+
     // 存檔與讀檔
     function saveAllDataToStorage(showToast = false) {
       const payload = {
@@ -1541,6 +1592,7 @@
       };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        saveToGitHub(payload);
         document.getElementById("saveStatusSub").textContent = `已存檔（${payload.savedAt.slice(-8)}）`;
         if (showToast) {
           alert(`已成功存檔至瀏覽器本機空間！\n存檔時間：${payload.savedAt}`);
@@ -3381,6 +3433,7 @@
 
     // 初始化
     loadAllDataFromStorage();
+    loadFromGitHub();
     renderHomeConfig();
     renderScheduleList();
     renderDutyList();
