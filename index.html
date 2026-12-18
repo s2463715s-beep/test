@@ -1335,6 +1335,16 @@
           <span>⏱️ <span id="gameTime">60</span>秒</span>
         </div>
         <div style="height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden;"><div id="gameTimeBar" style="height:100%;width:100%;background:#22c55e;transition:width 1s linear;"></div></div>
+        <div id="heroBox" style="background:#eef2ff;border-radius:12px;padding:10px;margin:8px 0;font-size:13px;">
+          <div style="display:flex;justify-content:space-between;font-weight:700;">
+            <span>🧙 英雄 Lv.<span id="heroLevel">1</span></span>
+            <span>🪙 <span id="heroCoins">0</span> 金幣</span>
+            <span>⚔️ 攻擊 +<span id="heroAtk">0</span></span>
+          </div>
+          <div style="height:8px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:6px 0;"><div id="heroExpBar" style="height:100%;width:0%;background:#6366f1;"></div></div>
+          <div>經驗 <span id="heroExp">0</span>/<span id="heroExpMax">100</span>｜裝備：<span id="heroEquip">無</span></div>
+          <div id="shopBox" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"></div>
+        </div>
         <div id="monsterBox" style="text-align:center;margin:8px 0;">
           <div id="monsterEmoji" style="font-size:64px;line-height:1.1;">👾</div>
           <div style="font-weight:700;">Lv.<span id="monsterLevel">1</span> <span id="monsterName">小史萊姆</span></div>
@@ -1473,7 +1483,7 @@
       renderClassRules();
       if (isTeacherMode) {
         renderTeacherGradeOverview();
-        setTimeout(loadGradeInbox, 300); setTimeout(loadDutyInbox, 300); setTimeout(loadGameRank, 300);
+        setTimeout(loadGradeInbox, 300); setTimeout(loadDutyInbox, 300); setTimeout(loadGameRank, 300); setTimeout(renderHero, 300);
       }
     }
 
@@ -3721,6 +3731,35 @@
       document.getElementById("monsterHpBar").style.width=Math.max(monsterHp/monsterHpMax*100,0)+"%";
       document.getElementById("monsterKills").textContent=monsterKills;
     }
+
+    const SHOP=[["🗡️ 木劍",100,5],["⚔️ 鐵劍",300,12],["🛡️ 鐵盾",200,8],["🏹 精靈弓",600,20],["🔮 魔法杖",1000,30],["👑 王者之劍",2000,50]];
+    let hero=JSON.parse(localStorage.getItem("heroState")||'{"level":1,"exp":0,"coins":0,"equip":[]}');
+    function heroAtk(){ return hero.equip.reduce((a,i)=>a+SHOP[i][2],0)+(hero.level-1)*2; }
+    function saveHero(){ localStorage.setItem("heroState",JSON.stringify(hero)); renderHero(); }
+    function renderHero(){
+      const max=hero.level*100;
+      document.getElementById("heroLevel").textContent=hero.level;
+      document.getElementById("heroCoins").textContent=hero.coins;
+      document.getElementById("heroAtk").textContent=heroAtk();
+      document.getElementById("heroExp").textContent=hero.exp;
+      document.getElementById("heroExpMax").textContent=max;
+      document.getElementById("heroExpBar").style.width=Math.min(hero.exp/max*100,100)+"%";
+      document.getElementById("heroEquip").textContent=hero.equip.length?hero.equip.map(i=>SHOP[i][0]).join("、"):"無";
+      document.getElementById("shopBox").innerHTML=SHOP.map((it,i)=>
+        hero.equip.includes(i)
+        ? `<button type="button" class="btn-ghost" disabled>✅ ${it[0]}（攻擊+${it[2]}）</button>`
+        : `<button type="button" class="btn-ghost" onclick="buyEquip(${i})">${it[0]} 🪙${it[1]}（攻擊+${it[2]}）</button>`).join("");
+    }
+    function buyEquip(i){
+      if(hero.coins<SHOP[i][1]){ alert("金幣不夠，打怪賺金幣吧！"); return; }
+      hero.coins-=SHOP[i][1]; hero.equip.push(i); saveHero();
+      alert(`裝備了 ${SHOP[i][0]}，攻擊力提升！`);
+    }
+    function gainHero(exp,coins){
+      hero.exp+=exp; hero.coins+=coins;
+      while(hero.exp>=hero.level*100){ hero.exp-=hero.level*100; hero.level++; alert(`🎉 升級！英雄 Lv.${hero.level}`); }
+      saveHero();
+    }
     let gameTimer=null, gameTimeLeft=60, gameLives=3, gamePlaying=false;
     function startVocabGame(){
       gameScore=0; gameStreak=0; gameRound=0; gameUsed=new Set(); monsterLevel=1; monsterKills=0; spawnMonster(); gameTimeLeft=60; gameLives=3; gamePlaying=true;
@@ -3810,10 +3849,10 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
       if(choice===gameAnswer){
         gameStreak++; const pts=10+Math.min(gameStreak-1,5)*2; gameScore+=pts;
         btn.style.background="#dcfce7";
-        monsterHp-=pts; updateMonsterHp();
+        monsterHp-=(pts+heroAtk()); gainHero(5,2); updateMonsterHp();
         const em=document.getElementById("monsterEmoji");
         em.style.transform="scale(1.25) rotate(-6deg)"; setTimeout(()=>em.style.transform="",200);
-        if(monsterHp<=0){ monsterKills++; monsterLevel++; gameScore+=50; spawnMonster();
+        if(monsterHp<=0){ monsterKills++; monsterLevel++; gameScore+=50; gainHero(20,30+(monsterLevel*10)); spawnMonster();
           document.getElementById("gameMsg").textContent=`💥 打倒怪物！+50 分，下一隻 Lv.${monsterLevel}`;
         }else{
           document.getElementById("gameMsg").textContent=`⚔️ 攻擊命中！怪物 -${pts} HP（+${pts} 分）`;
