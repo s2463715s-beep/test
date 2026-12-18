@@ -1664,7 +1664,7 @@
         const rows = await res.json();
         const real = rows.filter(r => r[1] && r[1] !== "系統測試" && r[2] !== "值日生銷次"); gradeInboxRows = real;
         el.innerHTML = real.length ? real.slice().reverse().map(r =>
-          `<div style="padding:6px 0;border-bottom:1px solid #eee;">${new Date(r[0]).toLocaleString("zh-TW")}｜<b>${r[1]}</b>｜${r[2]}｜總分 ${r[4]}｜${r[5]}</div>`).join("")
+          `<div style="padding:6px 0;border-bottom:1px solid #eee;">${new Date(r[0]).toLocaleString("zh-TW")}｜<b>${r[1]}</b>｜${r[2]}｜總分 ${r[4]}｜${r[5]}${r[7] ? `｜<a href="${r[7]}" target="_blank">📷 成績證明</a>` : ""}</div>`).join("")
           : "目前沒有學生送出的成績";
       } catch(e) { el.textContent = "讀取失敗，請按重新整理"; }
     }
@@ -2992,7 +2992,8 @@
       try {
         const total = subjectKeys.reduce((a,k)=>a+(scores[k]||0),0);
         fetch(GRADE_INBOX_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain"},
-          body: JSON.stringify({name:studentName, exam:term, subjects:JSON.stringify(scores), total, rank:`班排${classRank}/校排${schoolRank}`, note: consentPublic ? "同意公開" : ""})});
+          body: JSON.stringify({name:studentName, exam:term, subjects:JSON.stringify(scores), total, rank:`班排${classRank}/校排${schoolRank}`, note: consentPublic ? "同意公開" : "",
+            proof: draftProofs.length && draftProofs[0].dataUrl ? draftProofs[0].dataUrl.split(",")[1] : ""})});
       } catch(e) { console.warn(e); }
 
       draftProofs = [];
