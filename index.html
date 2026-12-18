@@ -1529,6 +1529,7 @@
     // GitHub 雲端同步：讀取 data.json；導師裝置存有 token 時自動提交
     const GH_REPO = "s2463715s-beep/test";
     let ghDataSha = null;
+    let localEdited = false;
     async function loadFromGitHub() {
       try {
         const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json`, {headers:{Accept:"application/vnd.github+json"}});
@@ -1537,7 +1538,7 @@
         ghDataSha = d.sha;
         const text = decodeURIComponent(escape(atob(d.content.replace(/\n/g, ""))));
         const data = JSON.parse(text);
-        if (data && Object.keys(data).length) {
+        if (data && Object.keys(data).length && !localEdited) {
           if (data.homeConfig) homeConfig = {...homeConfig, ...data.homeConfig};
           if (Array.isArray(data.scheduleData)) scheduleData = data.scheduleData;
           if (Array.isArray(data.dutyRecords)) dutyRecords = data.dutyRecords.map(d => ({...d, remaining: Number(d.remaining) || 0, logs: Array.isArray(d.logs) ? d.logs : []}));
@@ -1565,7 +1566,10 @@
             headers:{Accept:"application/vnd.github+json", Authorization:"Bearer "+token, "Content-Type":"application/json"},
             body: JSON.stringify(body)
           });
-          if (res.ok) { const d = await res.json(); ghDataSha = d.content.sha;
+          if (res.status === 409 || res.status === 422) {
+            const cur = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json`, {headers:{Accept:"application/vnd.github+json"}});
+            if (cur.ok) { ghDataSha = (await cur.json()).sha; saveToGitHub(payload); }
+          } else if (res.ok) { const d = await res.json(); ghDataSha = d.content.sha;
             const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已同步到 GitHub";
           } else console.warn("GitHub 同步失敗", res.status);
         } catch(e) { console.warn("GitHub 同步失敗", e); }
@@ -1583,6 +1587,7 @@
 
     // 存檔與讀檔
     function saveAllDataToStorage(showToast = false) {
+      localEdited = true;
       const payload = {
         savedAt: new Date().toLocaleString("zh-TW"),
         homeConfig,
@@ -1937,12 +1942,12 @@
 
     function renderDutyList() {
       const container = document.getElementById("dutyList");
-      const pendingCount = dutyRecords.filter(d => d.remaining > 0).length;
+      const pendingCount = dutyRecords.filter(d => Number(d.remaining) > 0).length;
       document.getElementById("dutySummaryTag").textContent = `待銷 ${pendingCount} 人`;
       document.getElementById("homePendingDuty").textContent = `${pendingCount} 人`;
 
       container.innerHTML = dutyRecords.map(item => {
-        const done = item.remaining <= 0;
+        const done = Number(item.remaining) <= 0;
         return `
           <div class="duty-card ${done ? "cleared" : ""}">
             <div class="duty-head">
@@ -1979,9 +1984,9 @@
                 <button type="button" class="btn-accent" onclick="submitDutyClear(${item.id})">確認完成並銷 1 次</button>
               </div>
             ` : ""}
-            ${item.logs.length > 0 ? `
+            ${(item.logs||[]).length > 0 ? `
               <ul class="duty-log">
-                ${item.logs.map(l => `<li>${l}</li>`).join("")}
+                ${(item.logs||[]).map(l => `<li>${l}</li>`).join("")}
               </ul>
             ` : ""}
           </div>
