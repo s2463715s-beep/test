@@ -824,8 +824,8 @@
             <span>下拉選擇工作即可銷次</span>
           </button>
           <button type="button" class="quick-btn" onclick="switchTab('game')">
-            <strong>🎮 英文單字大挑戰</strong>
-            <span>60秒挑戰・排行榜</span>
+            <strong>🎮 遊戲中心</strong>
+            <span>單字・數學・排行榜</span>
           </button>
           <button type="button" class="quick-btn" onclick="switchTab('grades')">
             🧮 成績與獎學金
@@ -1322,7 +1322,12 @@
 
     <section id="tab-game" class="tab-panel">
       <div class="card">
-        <div class="section-title">🎮 英文單字大挑戰</div>
+        <div class="section-title">🎮 遊戲中心</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+          <button type="button" class="btn-primary" style="padding:14px;" onclick="setGameMode('vocab')">🔤 英文單字</button>
+          <button type="button" class="btn-primary" style="padding:14px;background:#f59e0b;" onclick="setGameMode('math')">🧮 數學快算</button>
+        </div>
+        <div id="gameTitle" style="font-weight:800;font-size:18px;">🔤 英文單字大挑戰</div>
         <div style="display:flex;justify-content:space-between;font-weight:700;margin:10px 0;flex-wrap:wrap;gap:8px;">
           <span>⭐ 分數 <span id="gameScore">0</span></span>
           <span>🔥 連對 <span id="gameStreak">0</span></span>
@@ -1388,7 +1393,7 @@
       <span class="ico">🧮</span>成績
     </button>
     <button type="button" class="nav-btn" data-tab="game" onclick="switchTab('game')">
-      <span class="ico">🎮</span>單字
+      <span class="ico">🎮</span>遊戲
     </button>
   </nav>
 
@@ -3680,6 +3685,15 @@
     fetch("vocab.json").then(r=>r.json()).then(d=>{ if(Array.isArray(d)&&d.length) VOCAB=d; }).catch(()=>{});
     let gameScore=0, gameStreak=0, gameRound=0, gameAnswer="";
 
+
+    let gameMode="vocab";
+    function setGameMode(m){
+      gameMode=m;
+      document.getElementById("gameTitle").textContent = m==="vocab" ? "🔤 英文單字大挑戰" : "🧮 數學快算挑戰";
+      document.getElementById("gameWord").textContent="準備好了嗎？";
+      document.getElementById("gameOptions").innerHTML="";
+      loadGameRank();
+    }
     let gameTimer=null, gameTimeLeft=60, gameLives=3, gamePlaying=false;
     function startVocabGame(){
       gameScore=0; gameStreak=0; gameRound=0; gameTimeLeft=60; gameLives=3; gamePlaying=true;
@@ -3702,7 +3716,7 @@
       const name=(document.getElementById("gameName").value||"").trim();
       if(name && gameScore>0){
         fetch(GRADE_INBOX_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
-          body:JSON.stringify({name,exam:"單字遊戲排行榜",subjects:"",total:gameScore,rank:"",note:""})});
+          body:JSON.stringify({name,exam:(gameMode==="vocab"?"單字遊戲排行榜":"數學遊戲排行榜"),subjects:"",total:gameScore,rank:"",note:""})});
         setTimeout(loadGameRank,1500);
       }
     }
@@ -3712,7 +3726,7 @@
         const res=await fetch(GRADE_INBOX_URL+"?t="+Date.now());
         const rows=await res.json();
         const best={};
-        rows.filter(r=>r[2]==="單字遊戲排行榜").forEach(r=>{ if(!best[r[1]]||Number(r[4])>best[r[1]]) best[r[1]]=Number(r[4]); });
+        rows.filter(r=>r[2]===(gameMode==="vocab"?"單字遊戲排行榜":"數學遊戲排行榜")).forEach(r=>{ if(!best[r[1]]||Number(r[4])>best[r[1]]) best[r[1]]=Number(r[4]); });
         const arr=Object.entries(best).sort((a,b)=>b[1]-a[1]).slice(0,10);
         const medals=["🥇","🥈","🥉"];
         el.innerHTML=arr.length?arr.map((x,i)=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;"><span>${medals[i]||(i+1)+"."} ${x[0]}</span><b>${x[1]} 分</b></div>`).join(""):"還沒有人上榜，快來挑戰！";
@@ -3721,6 +3735,22 @@
 
     function nextVocabQuestion(){
       gameRound++;
+      if(gameMode==="math"){
+        const a=Math.floor(Math.random()*90)+10, b=Math.floor(Math.random()*90)+10;
+        const ops=["+","-","×"]; const op=ops[Math.floor(Math.random()*3)];
+        const ans=op==="+"?a+b:op==="-"?a-b:a*b;
+        gameAnswer=String(ans);
+        const opts=new Set([gameAnswer]);
+        while(opts.size<4) opts.add(String(ans+[1,-1,2,-2,10,-10,5,-5][Math.floor(Math.random()*8)]));
+        const arr=[...opts].sort(()=>Math.random()-0.5);
+        document.getElementById("gameWord").textContent=`${a} ${op} ${b} = ?`;
+        document.getElementById("gameScore").textContent=gameScore;
+        document.getElementById("gameStreak").textContent=gameStreak;
+        document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLives,0))||"💔";
+        document.getElementById("gameMsg").textContent="";
+        document.getElementById("gameOptions").innerHTML=arr.map(o=>`<button type="button" class="btn-ghost" style="padding:14px;font-size:18px;" onclick="answerVocab(this,'${o}')">${o}</button>`).join("");
+        return;
+      }
       const idx=Math.floor(Math.random()*VOCAB.length);
       const [word,mean]=VOCAB[idx]; gameAnswer=mean;
       const opts=new Set([mean]);
