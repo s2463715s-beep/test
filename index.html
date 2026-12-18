@@ -1315,6 +1315,22 @@
         <button type="button" class="btn-ghost" onclick="resetStudentRosterForm()">取消編輯</button>
       </div>
     </section>
+
+    <section id="tab-game" class="tab-panel">
+      <div class="card">
+        <div class="section-title">🎮 英文單字小遊戲</div>
+        <p style="font-size:13px;color:var(--muted);">看英文選中文意思，答對得分，連對有加分！</p>
+        <div style="display:flex;justify-content:space-between;font-weight:700;margin:10px 0;">
+          <span>分數：<span id="gameScore">0</span></span>
+          <span>連對：<span id="gameStreak">0</span></span>
+          <span>第 <span id="gameRound">1</span> 題</span>
+        </div>
+        <div id="gameWord" style="font-size:34px;font-weight:800;text-align:center;padding:22px 0;">按開始</div>
+        <div id="gameOptions" style="display:grid;gap:10px;"></div>
+        <div id="gameMsg" style="text-align:center;margin-top:12px;font-weight:700;"></div>
+        <button type="button" class="btn-primary" style="margin-top:14px;width:100%;" onclick="startVocabGame()">開始／重新開始</button>
+      </div>
+    </section>
   </main>
 
   <!-- 導師密碼登入視窗 -->
@@ -1359,6 +1375,9 @@
     </button>
     <button type="button" class="nav-btn" data-tab="grades" onclick="switchTab('grades')">
       <span class="ico">🧮</span>成績
+    </button>
+    <button type="button" class="nav-btn" data-tab="game" onclick="switchTab('game')">
+      <span class="ico">🎮</span>單字
     </button>
   </nav>
 
@@ -3643,6 +3662,38 @@
         `文鼎國二 — ${name} 段考成績單`,
         `文鼎國二_${name}_成績單_${dateStr}.pdf`
       );
+    }
+
+
+    const VOCAB = [["apple","蘋果"],["book","書"],["cat","貓"],["dog","狗"],["school","學校"],["teacher","老師"],["student","學生"],["friend","朋友"],["family","家庭"],["water","水"],["food","食物"],["happy","快樂的"],["beautiful","美麗的"],["important","重要的"],["difficult","困難的"],["easy","容易的"],["quickly","快速地"],["always","總是"],["never","從不"],["usually","通常"],["because","因為"],["before","之前"],["after","之後"],["during","在…期間"],["between","在…之間"],["environment","環境"],["government","政府"],["education","教育"],["experience","經驗"],["knowledge","知識"],["language","語言"],["science","科學"],["history","歷史"],["geography","地理"],["mathematics","數學"],["computer","電腦"],["telephone","電話"],["hospital","醫院"],["library","圖書館"],["restaurant","餐廳"],["mountain","山"],["river","河流"],["weather","天氣"],["season","季節"],["holiday","假期"],["birthday","生日"],["morning","早上"],["evening","傍晚"],["tomorrow","明天"],["yesterday","昨天"],["together","一起"],["different","不同的"],["popular","受歡迎的"],["famous","有名的"],["dangerous","危險的"],["careful","小心的"],["healthy","健康的"],["hungry","餓的"],["tired","累的"],["excited","興奮的"],["interesting","有趣的"],["surprise","驚喜"],["decide","決定"],["believe","相信"],["remember","記得"],["forget","忘記"],["practice","練習"],["improve","進步"],["prepare","準備"],["travel","旅行"],["visit","拜訪"],["invite","邀請"],["celebrate","慶祝"],["protect","保護"],["produce","生產"],["develop","發展"],["discover","發現"],["invent","發明"],["collect","收集"],["borrow","借入"],["lend","借出"],["arrive","到達"],["leave","離開"],["return","返回"],["choose","選擇"],["prefer","比較喜歡"],["agree","同意"],["explain","解釋"],["describe","描述"],["introduce","介紹"],["compare","比較"],["suggest","建議"],["promise","承諾"],["receive","收到"],["send","寄送"],["bring","帶來"],["carry","攜帶"],["catch","抓住"],["throw","丟"],["climb","爬"],["swim","游泳"],["dance","跳舞"],["sing","唱歌"],["draw","畫畫"],["cook","烹飪"],["clean","打掃"],["wash","洗"],["watch","觀看"],["listen","聽"],["speak","說話"],["read","閱讀"],["write","寫"],["learn","學習"],["teach","教"],["help","幫助"],["need","需要"],["want","想要"],["hope","希望"],["wish","希望"],["dream","夢想"],["future","未來"],["present","現在"],["past","過去"],["special","特別的"],["common","常見的"],["modern","現代的"],["ancient","古代的"],["natural","自然的"],["possible","可能的"],["necessary","必要的"],["available","可取得的"],["comfortable","舒適的"],["convenient","方便的"],["delicious","美味的"],["expensive","昂貴的"],["cheap","便宜的"],["strong","強壯的"],["weak","虛弱的"],["brave","勇敢的"],["kind","善良的"],["polite","有禮貌的"],["honest","誠實的"],["patient","有耐心的"],["active","活躍的"],["quiet","安靜的"],["loud","大聲的"],["bright","明亮的"],["dark","黑暗的"],["deep","深的"],["shallow","淺的"],["wide","寬的"],["narrow","窄的"],["heavy","重的"],["light","輕的"],["hard","硬的／困難的"],["soft","柔軟的"],["rough","粗糙的"],["smooth","平滑的"],["sharp","鋒利的"],["safe","安全的"],["free","自由的／免費的"],["busy","忙碌的"],["ready","準備好的"],["early","早的"],["late","晚的"],["soon","很快"],["already","已經"],["still","仍然"],["yet","還沒"],["almost","幾乎"],["quite","相當"],["rather","寧可"],["instead","反而"],["however","然而"],["therefore","因此"],["although","雖然"],["unless","除非"],["whether","是否"],["either","任一"],["neither","兩者都不"],["both","兩者都"],["each","每一個"],["every","每一個"],["other","其他的"],["another","另一個"],["same","相同的"],["own","自己的"],["whole","全部的"],["certain","確定的"],["sure","確定的"],["true","真的"],["false","假的"],["real","真實的"],["wrong","錯誤的"],["right","正確的"],["best","最好的"],["worst","最差的"],["better","更好的"],["worse","更差的"],["more","更多"],["less","更少"],["most","最多"],["least","最少"],["many","許多"],["much","許多"],["few","很少"],["little","一點點"],["several","幾個"],["enough","足夠的"],["any","任何"],["some","一些"],["all","全部"],["none","沒有"],["someone","某人"],["everyone","每個人"],["anyone","任何人"],["nobody","沒有人"],["something","某事"],["everything","每件事"],["anything","任何事"],["nothing","沒事"],["somewhere","某處"],["everywhere","到處"],["anywhere","任何地方"],["nowhere","無處"],["always","總是"],["often","經常"],["sometimes","有時"],["seldom","很少"],["rarely","罕見地"],["hardly","幾乎不"]];
+    let gameScore=0, gameStreak=0, gameRound=0, gameAnswer="";
+    function startVocabGame(){ gameScore=0; gameStreak=0; gameRound=0; nextVocabQuestion(); }
+    function nextVocabQuestion(){
+      gameRound++;
+      const idx=Math.floor(Math.random()*VOCAB.length);
+      const [word,mean]=VOCAB[idx]; gameAnswer=mean;
+      const opts=new Set([mean]);
+      while(opts.size<4) opts.add(VOCAB[Math.floor(Math.random()*VOCAB.length)][1]);
+      const arr=[...opts].sort(()=>Math.random()-0.5);
+      document.getElementById("gameWord").textContent=word;
+      document.getElementById("gameScore").textContent=gameScore;
+      document.getElementById("gameStreak").textContent=gameStreak;
+      document.getElementById("gameRound").textContent=gameRound;
+      document.getElementById("gameMsg").textContent="";
+      document.getElementById("gameOptions").innerHTML=arr.map(o=>`<button type="button" class="btn-ghost" style="padding:14px;font-size:16px;" onclick="answerVocab(this,'${o}')">${o}</button>`).join("");
+    }
+    function answerVocab(btn,choice){
+      if(choice===gameAnswer){
+        gameStreak++; const pts=10+Math.min(gameStreak-1,5)*2; gameScore+=pts;
+        btn.style.background="#dcfce7";
+        document.getElementById("gameMsg").textContent=`✅ 答對了！+${pts} 分`;
+        setTimeout(nextVocabQuestion,700);
+      }else{
+        gameStreak=0; btn.style.background="#fee2e2";
+        document.getElementById("gameMsg").textContent=`❌ 答錯了，正確答案是「${gameAnswer}」`;
+        document.getElementById("gameStreak").textContent=0;
+        setTimeout(nextVocabQuestion,1400);
+      }
     }
 
     // 初始化
