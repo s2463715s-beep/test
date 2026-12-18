@@ -1318,17 +1318,24 @@
 
     <section id="tab-game" class="tab-panel">
       <div class="card">
-        <div class="section-title">🎮 英文單字小遊戲</div>
-        <p style="font-size:13px;color:var(--muted);">看英文選中文意思，答對得分，連對有加分！</p>
-        <div style="display:flex;justify-content:space-between;font-weight:700;margin:10px 0;">
-          <span>分數：<span id="gameScore">0</span></span>
-          <span>連對：<span id="gameStreak">0</span></span>
-          <span>第 <span id="gameRound">1</span> 題</span>
+        <div class="section-title">🎮 英文單字大挑戰</div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;margin:10px 0;flex-wrap:wrap;gap:8px;">
+          <span>⭐ 分數 <span id="gameScore">0</span></span>
+          <span>🔥 連對 <span id="gameStreak">0</span></span>
+          <span>❤️ <span id="gameLives">❤️❤️❤️</span></span>
+          <span>⏱️ <span id="gameTime">60</span>秒</span>
         </div>
-        <div id="gameWord" style="font-size:34px;font-weight:800;text-align:center;padding:22px 0;">按開始</div>
+        <div style="height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden;"><div id="gameTimeBar" style="height:100%;width:100%;background:#22c55e;transition:width 1s linear;"></div></div>
+        <div id="gameWord" style="font-size:38px;font-weight:800;text-align:center;padding:24px 0;">準備好了嗎？</div>
         <div id="gameOptions" style="display:grid;gap:10px;"></div>
-        <div id="gameMsg" style="text-align:center;margin-top:12px;font-weight:700;"></div>
-        <button type="button" class="btn-primary" style="margin-top:14px;width:100%;" onclick="startVocabGame()">開始／重新開始</button>
+        <div id="gameMsg" style="text-align:center;margin-top:12px;font-weight:700;min-height:24px;"></div>
+        <input type="text" id="gameName" placeholder="輸入你的名字（上排行榜用）" style="width:100%;margin-top:10px;padding:12px;border:1px solid #ddd;border-radius:10px;">
+        <button type="button" class="btn-primary" style="margin-top:10px;width:100%;padding:14px;font-size:17px;" onclick="startVocabGame()">🚀 開始挑戰（60秒）</button>
+        <div style="margin-top:18px;">
+          <strong>🏆 排行榜</strong>
+          <button type="button" class="btn-ghost" onclick="loadGameRank()">重新整理</button>
+          <div id="gameRankList" style="font-size:14px;margin-top:8px;">載入中…</div>
+        </div>
       </div>
     </section>
   </main>
@@ -1449,7 +1456,7 @@
       renderClassRules();
       if (isTeacherMode) {
         renderTeacherGradeOverview();
-        setTimeout(loadGradeInbox, 300); setTimeout(loadDutyInbox, 300);
+        setTimeout(loadGradeInbox, 300); setTimeout(loadDutyInbox, 300); setTimeout(loadGameRank, 300);
       }
     }
 
@@ -3668,7 +3675,46 @@
     let VOCAB = [["apple","蘋果"],["book","書"],["school","學校"],["teacher","老師"]];
     fetch("vocab.json").then(r=>r.json()).then(d=>{ if(Array.isArray(d)&&d.length) VOCAB=d; }).catch(()=>{});
     let gameScore=0, gameStreak=0, gameRound=0, gameAnswer="";
-    function startVocabGame(){ gameScore=0; gameStreak=0; gameRound=0; nextVocabQuestion(); }
+
+    let gameTimer=null, gameTimeLeft=60, gameLives=3, gamePlaying=false;
+    function startVocabGame(){
+      gameScore=0; gameStreak=0; gameRound=0; gameTimeLeft=60; gameLives=3; gamePlaying=true;
+      clearInterval(gameTimer);
+      gameTimer=setInterval(()=>{
+        gameTimeLeft--;
+        document.getElementById("gameTime").textContent=gameTimeLeft;
+        document.getElementById("gameTimeBar").style.width=(gameTimeLeft/60*100)+"%";
+        document.getElementById("gameTimeBar").style.background=gameTimeLeft<=10?"#ef4444":"#22c55e";
+        if(gameTimeLeft<=0) endVocabGame();
+      },1000);
+      nextVocabQuestion();
+    }
+    function endVocabGame(){
+      if(!gamePlaying) return;
+      gamePlaying=false; clearInterval(gameTimer);
+      document.getElementById("gameWord").textContent="⏰ 時間到！";
+      document.getElementById("gameOptions").innerHTML="";
+      document.getElementById("gameMsg").textContent=`最終分數 ${gameScore} 分，答對 ${gameRound} 題`;
+      const name=(document.getElementById("gameName").value||"").trim();
+      if(name && gameScore>0){
+        fetch(GRADE_INBOX_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
+          body:JSON.stringify({name,exam:"單字遊戲排行榜",subjects:"",total:gameScore,rank:"",note:""})});
+        setTimeout(loadGameRank,1500);
+      }
+    }
+    async function loadGameRank(){
+      const el=document.getElementById("gameRankList"); if(!el) return;
+      try{
+        const res=await fetch(GRADE_INBOX_URL+"?t="+Date.now());
+        const rows=await res.json();
+        const best={};
+        rows.filter(r=>r[2]==="單字遊戲排行榜").forEach(r=>{ if(!best[r[1]]||Number(r[4])>best[r[1]]) best[r[1]]=Number(r[4]); });
+        const arr=Object.entries(best).sort((a,b)=>b[1]-a[1]).slice(0,10);
+        const medals=["🥇","🥈","🥉"];
+        el.innerHTML=arr.length?arr.map((x,i)=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;"><span>${medals[i]||(i+1)+"."} ${x[0]}</span><b>${x[1]} 分</b></div>`).join(""):"還沒有人上榜，快來挑戰！";
+      }catch(e){ el.textContent="排行榜讀取失敗"; }
+    }
+
     function nextVocabQuestion(){
       gameRound++;
       const idx=Math.floor(Math.random()*VOCAB.length);
@@ -3679,7 +3725,7 @@
       document.getElementById("gameWord").textContent=word;
       document.getElementById("gameScore").textContent=gameScore;
       document.getElementById("gameStreak").textContent=gameStreak;
-      document.getElementById("gameRound").textContent=gameRound;
+document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLives,0))||"💔";
       document.getElementById("gameMsg").textContent="";
       document.getElementById("gameOptions").innerHTML=arr.map(o=>`<button type="button" class="btn-ghost" style="padding:14px;font-size:16px;" onclick="answerVocab(this,'${o}')">${o}</button>`).join("");
     }
@@ -3690,7 +3736,9 @@
         document.getElementById("gameMsg").textContent=`✅ 答對了！+${pts} 分`;
         setTimeout(nextVocabQuestion,700);
       }else{
-        gameStreak=0; btn.style.background="#fee2e2";
+        gameStreak=0; gameLives--; btn.style.background="#fee2e2";
+        document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLives,0))||"💔";
+        if(gameLives<=0){ document.getElementById("gameMsg").textContent="💔 生命用完了！"; setTimeout(endVocabGame,800); return; }
         document.getElementById("gameMsg").textContent=`❌ 答錯了，正確答案是「${gameAnswer}」`;
         document.getElementById("gameStreak").textContent=0;
         setTimeout(nextVocabQuestion,1400);
