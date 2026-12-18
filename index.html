@@ -2091,6 +2091,7 @@
 
     function renderDutyList() {
       const container = document.getElementById("dutyList");
+      if (container && container.querySelector(".duty-action-area.show")) return; // 銷次表單開著時不重繪，避免下拉跳掉
       const pendingCount = dutyRecords.filter(d => Number(d.remaining) > 0).length;
       document.getElementById("dutySummaryTag").textContent = `待銷 ${pendingCount} 人`;
       document.getElementById("homePendingDuty").textContent = `${pendingCount} 人`;
