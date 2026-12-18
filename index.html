@@ -1615,6 +1615,16 @@
       let count = 0;
       for (const r of gradeInboxRows) {
         try {
+          if (r[2] === "值日生銷次") {
+            const d = dutyRecords.find(x => x.name === r[1]);
+            if (d && Number(d.remaining) > 0) {
+              d.remaining = Number(d.remaining) - 1;
+              d.logs = d.logs || [];
+              d.logs.unshift(`${new Date(r[0]).getMonth()+1}/${new Date(r[0]).getDate()} 已銷 1 次：${r[3]}`);
+              count++;
+            }
+            continue;
+          }
           const name = r[1], term = r[2], scores = JSON.parse(r[3]);
           const m = String(r[5]).match(/班排(\d+)\/校排(\d+)/);
           let stu = studentGradeStore.find(x => x.studentName === name);
@@ -1628,7 +1638,7 @@
       }
       renderTeacherGradeOverview();
       saveAllDataToStorage(false);
-      alert(`已匯入 ${count} 筆學生成績到彙整總覽`);
+      alert(`已匯入 ${count} 筆（成績／值日生銷次）`); renderDutyList();
     }
     function syncNow() {
       if (!localStorage.getItem("ghSyncToken")) { setupGitHubSync(); return; }
@@ -2140,6 +2150,10 @@
       const dateStr = `${today.getMonth() + 1}/${today.getDate()}`;
       target.remaining = Number(target.remaining) - 1;
       target.logs.unshift(`${dateStr} 已銷 1 次：${work}`);
+      try {
+        fetch(GRADE_INBOX_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain"},
+          body: JSON.stringify({name:target.name, exam:"值日生銷次", subjects:work, total:target.remaining, rank:"", note:"學生自行銷次"})});
+      } catch(e) {}
       renderDutyList();
       saveAllDataToStorage(false);
     }
