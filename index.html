@@ -1266,35 +1266,25 @@
     <section id="tab-students" class="tab-panel">
       <div class="card">
         <h2>👩‍🏫 學生名單（僅導師模式）</h2>
-        <p style="font-size:12.5px;color:var(--muted);">基本資料、補習科目、週一至週六補習／才藝安排，變更自動存檔。</p>
         <input type="text" id="rosterSearch" placeholder="搜尋學生姓名" oninput="renderStudentRoster()" style="margin:10px 0;" />
         <div id="studentRosterList"></div>
       </div>
       <div class="card">
-        <h3 id="rosterFormTitle">新增學生</h3>
-        <label>學生姓名（必填）</label><input type="text" id="rosterName" />
+        <h3 id="rosterFormTitle">學生建檔</h3>
+        <label>姓名（必填）</label><input type="text" id="rosterName" />
         <label>學校</label><input type="text" id="rosterSchool" placeholder="例：○○國中" />
-        <label>班級／座號</label><input type="text" id="rosterClassSeat" placeholder="例：208班 15號" />
-        <label>家長聯絡電話</label><input type="text" id="rosterParentPhone" />
-        <label>有補習的科目</label>
-        <div id="rosterSubjects" style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 12px;">
-          <label><input type="checkbox" value="國文"> 國文</label>
-          <label><input type="checkbox" value="英文"> 英文</label>
-          <label><input type="checkbox" value="數學"> 數學</label>
-          <label><input type="checkbox" value="自然"> 自然</label>
-          <label><input type="checkbox" value="社會"> 社會</label>
-        </div>
-        <label>週一至週六補習／才藝安排</label>
-        <div style="display:grid;gap:8px;margin:6px 0 12px;">
-          <input type="text" id="rosterMon" placeholder="週一：例 文鼎數學 18:30–20:30" />
-          <input type="text" id="rosterTue" placeholder="週二：例 英文補習／鋼琴" />
-          <input type="text" id="rosterWed" placeholder="週三" />
-          <input type="text" id="rosterThu" placeholder="週四" />
-          <input type="text" id="rosterFri" placeholder="週五" />
-          <input type="text" id="rosterSat" placeholder="週六：例 才藝課程" />
-        </div>
-        <label>備註</label><textarea id="rosterNote" rows="2" placeholder="其他注意事項"></textarea>
-        <button type="button" class="btn-primary" style="margin-top:12px;" onclick="saveStudentRoster()">儲存學生</button>
+        <label>班級</label><input type="text" id="rosterClass" placeholder="例：208" />
+        <label style="display:block;margin-top:12px;">每天的課程</label>
+        <table style="width:100%;border-collapse:collapse;margin:6px 0 12px;">
+          <tr><th style="text-align:left;">星期</th><th style="text-align:left;">時間</th><th style="text-align:left;">課程／地點</th></tr>
+          <tr><td>週一</td><td><input type="text" id="rosterTimeMon" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseMon" placeholder="文鼎數學／鋼琴" /></td></tr>
+          <tr><td>週二</td><td><input type="text" id="rosterTimeTue" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseTue" placeholder="文鼎數學／鋼琴" /></td></tr>
+          <tr><td>週三</td><td><input type="text" id="rosterTimeWed" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseWed" placeholder="文鼎數學／鋼琴" /></td></tr>
+          <tr><td>週四</td><td><input type="text" id="rosterTimeThu" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseThu" placeholder="文鼎數學／鋼琴" /></td></tr>
+          <tr><td>週五</td><td><input type="text" id="rosterTimeFri" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseFri" placeholder="文鼎數學／鋼琴" /></td></tr>
+          <tr><td>週六</td><td><input type="text" id="rosterTimeSat" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseSat" placeholder="文鼎數學／鋼琴" /></td></tr>
+        </table>
+        <button type="button" class="btn-primary" onclick="saveStudentRoster()">儲存</button>
         <button type="button" class="btn-ghost" onclick="resetStudentRosterForm()">取消編輯</button>
       </div>
     </section>
@@ -1674,30 +1664,34 @@
       const box=document.getElementById("studentRosterList"); if(!box) return;
       const q=(document.getElementById("rosterSearch").value||"").trim();
       const list=studentRoster.filter(st=>!q||st.name.includes(q));
-      if(!list.length){box.innerHTML='<p style="color:var(--muted);font-size:13px;">尚無學生資料，請在下方新增。</p>';return;}
+      if(!list.length){box.innerHTML='<p style="color:var(--muted);font-size:13px;">尚無學生資料，請在下方建檔。</p>';return;}
       box.innerHTML=list.map(st=>{
-        const days=ROSTER_DAYS.filter(([k])=>st.schedule&&st.schedule[k]).map(([k,label])=>`<div>${label}：${escHtml(st.schedule[k])}</div>`).join("");
+        const rows=ROSTER_DAYS.map(([k,label])=>{
+          const d=(st.schedule&&st.schedule[k])||{};
+          const time=typeof d==="string"?"":(d.time||"");
+          const course=typeof d==="string"?d:(d.course||"");
+          return `<tr><td style="padding:4px 8px;border:1px solid var(--border);">${label}</td><td style="padding:4px 8px;border:1px solid var(--border);">${escHtml(time)}</td><td style="padding:4px 8px;border:1px solid var(--border);">${escHtml(course)}</td></tr>`;
+        }).join("");
         return `<div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;">
-          <strong>${escHtml(st.name)}</strong> <span style="color:var(--muted);font-size:12.5px;">${escHtml(st.school)} ${escHtml(st.classSeat)}</span>
-          <div style="font-size:13px;margin-top:6px;">補習科目：${escHtml((st.subjects||[]).join("、")||"未填")}</div>
-          ${st.parentPhone?`<div style="font-size:13px;">家長電話：${escHtml(st.parentPhone)}</div>`:""}
-          <div style="font-size:13px;margin-top:6px;">${days||"週一至週六安排未填"}</div>
-          ${st.note?`<div style="font-size:13px;color:var(--muted);">備註：${escHtml(st.note)}</div>`:""}
+          <strong>${escHtml(st.name)}</strong> <span style="color:var(--muted);font-size:12.5px;">${escHtml(st.school)} ${escHtml(st.className||st.classSeat||"")}</span>
+          <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;">
+            <tr><th style="text-align:left;padding:4px 8px;border:1px solid var(--border);">星期</th><th style="text-align:left;padding:4px 8px;border:1px solid var(--border);">時間</th><th style="text-align:left;padding:4px 8px;border:1px solid var(--border);">課程／地點</th></tr>
+            ${rows}
+          </table>
           <button type="button" class="btn-ghost" onclick="editStudentRoster(${st.id})">編輯</button>
           <button type="button" class="btn-ghost" onclick="deleteStudentRoster(${st.id})">刪除</button>
         </div>`;}).join("");
     }
     function saveStudentRoster(){
       const name=document.getElementById("rosterName").value.trim();
-      if(!name){alert("請輸入學生姓名");return;}
-      const data={name,
-        school:document.getElementById("rosterSchool").value.trim(),
-        classSeat:document.getElementById("rosterClassSeat").value.trim(),
-        parentPhone:document.getElementById("rosterParentPhone").value.trim(),
-        subjects:[...document.querySelectorAll("#rosterSubjects input:checked")].map(el=>el.value),
-        schedule:{mon:rosterMon.value.trim(),tue:rosterTue.value.trim(),wed:rosterWed.value.trim(),thu:rosterThu.value.trim(),fri:rosterFri.value.trim(),sat:rosterSat.value.trim()},
-        note:document.getElementById("rosterNote").value.trim()};
-      if(editingRosterId){const i=studentRoster.findIndex(st=>st.id===editingRosterId); if(i>=0) studentRoster[i]={...studentRoster[i],...data};}
+      if(!name){alert("請輸入姓名");return;}
+      const schedule={};
+      ROSTER_DAYS.forEach(([k])=>{
+        const cap=k[0].toUpperCase()+k.slice(1);
+        schedule[k]={time:document.getElementById("rosterTime"+cap).value.trim(),course:document.getElementById("rosterCourse"+cap).value.trim()};
+      });
+      const data={name,school:document.getElementById("rosterSchool").value.trim(),className:document.getElementById("rosterClass").value.trim(),schedule};
+      if(editingRosterId){const i=studentRoster.findIndex(st=>st.id===editingRosterId); if(i>=0) studentRoster[i]={id:editingRosterId,...data};}
       else studentRoster.push({id:Date.now(),...data});
       resetStudentRosterForm(); renderStudentRoster(); saveAllDataToStorage(false);
     }
@@ -1705,11 +1699,13 @@
       const st=studentRoster.find(x=>x.id===id); if(!st) return;
       editingRosterId=id;
       document.getElementById("rosterFormTitle").textContent="編輯學生："+st.name;
-      rosterName.value=st.name||""; rosterSchool.value=st.school||""; rosterClassSeat.value=st.classSeat||"";
-      rosterParentPhone.value=st.parentPhone||""; rosterNote.value=st.note||"";
-      document.querySelectorAll("#rosterSubjects input").forEach(el=>el.checked=(st.subjects||[]).includes(el.value));
-      const sc=st.schedule||{}; rosterMon.value=sc.mon||""; rosterTue.value=sc.tue||""; rosterWed.value=sc.wed||"";
-      rosterThu.value=sc.thu||""; rosterFri.value=sc.fri||""; rosterSat.value=sc.sat||"";
+      rosterName.value=st.name||""; rosterSchool.value=st.school||""; rosterClass.value=st.className||st.classSeat||"";
+      ROSTER_DAYS.forEach(([k])=>{
+        const cap=k[0].toUpperCase()+k.slice(1);
+        const d=(st.schedule&&st.schedule[k])||{};
+        document.getElementById("rosterTime"+cap).value=typeof d==="string"?"":(d.time||"");
+        document.getElementById("rosterCourse"+cap).value=typeof d==="string"?d:(d.course||"");
+      });
       document.getElementById("rosterName").scrollIntoView({behavior:"smooth"});
     }
     function deleteStudentRoster(id){
@@ -1720,9 +1716,10 @@
     }
     function resetStudentRosterForm(){
       editingRosterId=null;
-      document.getElementById("rosterFormTitle").textContent="新增學生";
-      ["rosterName","rosterSchool","rosterClassSeat","rosterParentPhone","rosterMon","rosterTue","rosterWed","rosterThu","rosterFri","rosterSat","rosterNote"].forEach(id=>document.getElementById(id).value="");
-      document.querySelectorAll("#rosterSubjects input").forEach(el=>el.checked=false);
+      document.getElementById("rosterFormTitle").textContent="學生建檔";
+      ["rosterName","rosterSchool","rosterClass"].forEach(id=>document.getElementById(id).value="");
+      ROSTER_DAYS.forEach(([k])=>{const cap=k[0].toUpperCase()+k.slice(1);
+        document.getElementById("rosterTime"+cap).value="";document.getElementById("rosterCourse"+cap).value="";});
     }
 
     function switchTab(tabId) {
