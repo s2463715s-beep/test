@@ -1753,8 +1753,16 @@
       renderScheduleList();
     }
 
+    function scheduleSortKey(item) {
+      const m = parseInt(String(item.month).replace(/[^0-9]/g, ""), 10) || 0;
+      const d = parseInt(String(item.day).replace(/[^0-9]/g, ""), 10) || 0;
+      return ((m + 5) % 12) * 100 + d;
+    }
+    function sortedSchedule() {
+      return [...scheduleData].sort((a, b) => scheduleSortKey(a) - scheduleSortKey(b));
+    }
     function renderScheduleList() {
-      document.getElementById("homeTopAnnouncements").innerHTML = scheduleData.slice(0, 2).map(item => `
+      document.getElementById("homeTopAnnouncements").innerHTML = sortedSchedule().slice(0, 2).map(item => `
         <div class="list-item">
           <div class="date-badge"><span>${item.month}</span><strong>${item.day}</strong></div>
           <div class="item-body">
@@ -1765,8 +1773,8 @@
       `).join("");
 
       const list = currentFilterType === "all"
-        ? scheduleData
-        : scheduleData.filter(i => i.type === currentFilterType);
+        ? sortedSchedule()
+        : sortedSchedule().filter(i => i.type === currentFilterType);
 
       const container = document.getElementById("scheduleList");
       if (list.length === 0) {
