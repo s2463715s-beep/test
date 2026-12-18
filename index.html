@@ -3684,6 +3684,7 @@
     let VOCAB = [["apple","蘋果"],["book","書"],["school","學校"],["teacher","老師"]];
     fetch("vocab.json").then(r=>r.json()).then(d=>{ if(Array.isArray(d)&&d.length) VOCAB=d; }).catch(()=>{});
     let gameScore=0, gameStreak=0, gameRound=0, gameAnswer="";
+    let gameUsed=new Set();
 
 
     const ELEMENTS=[["H", "氫"], ["He", "氦"], ["Li", "鋰"], ["Be", "鈹"], ["B", "硼"], ["C", "碳"], ["N", "氮"], ["O", "氧"], ["F", "氟"], ["Ne", "氖"], ["Na", "鈉"], ["Mg", "鎂"], ["Al", "鋁"], ["Si", "矽"], ["P", "磷"], ["S", "硫"], ["Cl", "氯"], ["Ar", "氬"], ["K", "鉀"], ["Ca", "鈣"], ["Fe", "鐵"], ["Cu", "銅"], ["Zn", "鋅"], ["Ag", "銀"], ["Au", "金"], ["Hg", "汞"], ["Pb", "鉛"], ["Sn", "錫"], ["I", "碘"], ["Br", "溴"], ["Mn", "錳"], ["Cr", "鉻"], ["Ni", "鎳"], ["Co", "鈷"], ["Ba", "鋇"], ["Sr", "鍶"], ["W", "鎢"], ["Pt", "鉑"], ["U", "鈾"], ["Ti", "鈦"]];
@@ -3697,7 +3698,7 @@
     }
     let gameTimer=null, gameTimeLeft=60, gameLives=3, gamePlaying=false;
     function startVocabGame(){
-      gameScore=0; gameStreak=0; gameRound=0; gameTimeLeft=60; gameLives=3; gamePlaying=true;
+      gameScore=0; gameStreak=0; gameRound=0; gameUsed=new Set(); gameTimeLeft=60; gameLives=3; gamePlaying=true;
       clearInterval(gameTimer);
       gameTimer=setInterval(()=>{
         gameTimeLeft--;
@@ -3737,7 +3738,8 @@
     function nextVocabQuestion(){
       gameRound++;
       if(gameMode==="chem"){
-        const idx=Math.floor(Math.random()*ELEMENTS.length);
+        let idx; do{ idx=Math.floor(Math.random()*ELEMENTS.length); }while(gameUsed.has("c"+idx)&&gameUsed.size<ELEMENTS.length);
+        gameUsed.add("c"+idx);
         const [sym,name]=ELEMENTS[idx]; gameAnswer=name;
         const opts=new Set([name]);
         while(opts.size<4) opts.add(ELEMENTS[Math.floor(Math.random()*ELEMENTS.length)][1]);
@@ -3766,7 +3768,8 @@
         document.getElementById("gameOptions").innerHTML=arr.map(o=>`<button type="button" class="btn-ghost" style="padding:14px;font-size:18px;" onclick="answerVocab(this,'${o}')">${o}</button>`).join("");
         return;
       }
-      const idx=Math.floor(Math.random()*VOCAB.length);
+      let idx; do{ idx=Math.floor(Math.random()*VOCAB.length); }while(gameUsed.has("v"+idx)&&gameUsed.size<VOCAB.length);
+      gameUsed.add("v"+idx);
       const [word,mean]=VOCAB[idx]; gameAnswer=mean;
       const opts=new Set([mean]);
       while(opts.size<4) opts.add(VOCAB[Math.floor(Math.random()*VOCAB.length)][1]);
