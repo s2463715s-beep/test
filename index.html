@@ -1272,18 +1272,25 @@
       <div class="card">
         <h3 id="rosterFormTitle">學生建檔</h3>
         <label>姓名（必填）</label><input type="text" id="rosterName" />
-        <label>學校</label><input type="text" id="rosterSchool" placeholder="例：○○國中" />
+        <label>學校</label>
+        <select id="rosterSchool">
+          <option value="">請選擇學校</option>
+          <option value="黎明國中">黎明國中</option>
+          <option value="惠文國中">惠文國中</option>
+          <option value="萬和國中">萬和國中</option>
+          <option value="明道國中">明道國中</option>
+          <option value="大墩國中">大墩國中</option>
+          <option value="大業國中">大業國中</option>
+        </select>
         <label>班級</label><input type="text" id="rosterClass" placeholder="例：208" />
-        <label style="display:block;margin-top:12px;">每天的課程</label>
-        <table style="width:100%;border-collapse:collapse;margin:6px 0 12px;">
-          <tr><th style="text-align:left;">星期</th><th style="text-align:left;">時間</th><th style="text-align:left;">課程／地點</th></tr>
-          <tr><td>週一</td><td><input type="text" id="rosterTimeMon" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseMon" placeholder="文鼎數學／鋼琴" /></td></tr>
-          <tr><td>週二</td><td><input type="text" id="rosterTimeTue" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseTue" placeholder="文鼎數學／鋼琴" /></td></tr>
-          <tr><td>週三</td><td><input type="text" id="rosterTimeWed" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseWed" placeholder="文鼎數學／鋼琴" /></td></tr>
-          <tr><td>週四</td><td><input type="text" id="rosterTimeThu" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseThu" placeholder="文鼎數學／鋼琴" /></td></tr>
-          <tr><td>週五</td><td><input type="text" id="rosterTimeFri" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseFri" placeholder="文鼎數學／鋼琴" /></td></tr>
-          <tr><td>週六</td><td><input type="text" id="rosterTimeSat" placeholder="18:30–20:30" /></td><td><input type="text" id="rosterCourseSat" placeholder="文鼎數學／鋼琴" /></td></tr>
+        <label style="display:block;margin-top:12px;">週一至週六課表</label>
+        <div style="overflow-x:auto;">
+        <table style="width:100%;min-width:640px;border-collapse:collapse;margin:6px 0 12px;text-align:center;">
+          <tr><th style="padding:6px;border:1px solid var(--border);"></th><th style="padding:6px;border:1px solid var(--border);">週一</th><th style="padding:6px;border:1px solid var(--border);">週二</th><th style="padding:6px;border:1px solid var(--border);">週三</th><th style="padding:6px;border:1px solid var(--border);">週四</th><th style="padding:6px;border:1px solid var(--border);">週五</th><th style="padding:6px;border:1px solid var(--border);">週六</th></tr>
+          <tr><th style="padding:6px;border:1px solid var(--border);white-space:nowrap;">時間</th><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterTimeMon" placeholder="18:30" style="width:100%;box-sizing:border-box;" /></td><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterTimeTue" placeholder="18:30" style="width:100%;box-sizing:border-box;" /></td><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterTimeWed" placeholder="18:30" style="width:100%;box-sizing:border-box;" /></td><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterTimeThu" placeholder="18:30" style="width:100%;box-sizing:border-box;" /></td><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterTimeFri" placeholder="18:30" style="width:100%;box-sizing:border-box;" /></td><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterTimeSat" placeholder="18:30" style="width:100%;box-sizing:border-box;" /></td></tr>
+          <tr><th style="padding:6px;border:1px solid var(--border);white-space:nowrap;">課程</th><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterCourseMon" placeholder="課程" style="width:100%;box-sizing:border-box;" /></td><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterCourseTue" placeholder="課程" style="width:100%;box-sizing:border-box;" /></td><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterCourseWed" placeholder="課程" style="width:100%;box-sizing:border-box;" /></td><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterCourseThu" placeholder="課程" style="width:100%;box-sizing:border-box;" /></td><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterCourseFri" placeholder="課程" style="width:100%;box-sizing:border-box;" /></td><td style="padding:4px;border:1px solid var(--border);"><input type="text" id="rosterCourseSat" placeholder="課程" style="width:100%;box-sizing:border-box;" /></td></tr>
         </table>
+        </div>
         <button type="button" class="btn-primary" onclick="saveStudentRoster()">儲存</button>
         <button type="button" class="btn-ghost" onclick="resetStudentRosterForm()">取消編輯</button>
       </div>
@@ -1666,18 +1673,17 @@
       const list=studentRoster.filter(st=>!q||st.name.includes(q));
       if(!list.length){box.innerHTML='<p style="color:var(--muted);font-size:13px;">尚無學生資料，請在下方建檔。</p>';return;}
       box.innerHTML=list.map(st=>{
-        const rows=ROSTER_DAYS.map(([k,label])=>{
-          const d=(st.schedule&&st.schedule[k])||{};
-          const time=typeof d==="string"?"":(d.time||"");
-          const course=typeof d==="string"?d:(d.course||"");
-          return `<tr><td style="padding:4px 8px;border:1px solid var(--border);">${label}</td><td style="padding:4px 8px;border:1px solid var(--border);">${escHtml(time)}</td><td style="padding:4px 8px;border:1px solid var(--border);">${escHtml(course)}</td></tr>`;
-        }).join("");
+        const cell=(k,field)=>{const d=(st.schedule&&st.schedule[k])||{};return escHtml(typeof d==="string"?(field==="course"?d:""):(d[field]||""));};
+        const head=ROSTER_DAYS.map(([,label])=>`<th style="padding:6px;border:1px solid var(--border);">${label}</th>`).join("");
+        const timeRow=ROSTER_DAYS.map(([k])=>`<td style="padding:6px;border:1px solid var(--border);">${cell(k,"time")}</td>`).join("");
+        const courseRow=ROSTER_DAYS.map(([k])=>`<td style="padding:6px;border:1px solid var(--border);">${cell(k,"course")}</td>`).join("");
         return `<div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;">
           <strong>${escHtml(st.name)}</strong> <span style="color:var(--muted);font-size:12.5px;">${escHtml(st.school)} ${escHtml(st.className||st.classSeat||"")}</span>
-          <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;">
-            <tr><th style="text-align:left;padding:4px 8px;border:1px solid var(--border);">星期</th><th style="text-align:left;padding:4px 8px;border:1px solid var(--border);">時間</th><th style="text-align:left;padding:4px 8px;border:1px solid var(--border);">課程／地點</th></tr>
-            ${rows}
-          </table>
+          <div style="overflow-x:auto;"><table style="width:100%;min-width:640px;border-collapse:collapse;margin-top:8px;font-size:13px;text-align:center;">
+            <tr><th style="padding:6px;border:1px solid var(--border);"></th>${head}</tr>
+            <tr><th style="padding:6px;border:1px solid var(--border);white-space:nowrap;">時間</th>${timeRow}</tr>
+            <tr><th style="padding:6px;border:1px solid var(--border);white-space:nowrap;">課程</th>${courseRow}</tr>
+          </table></div>
           <button type="button" class="btn-ghost" onclick="editStudentRoster(${st.id})">編輯</button>
           <button type="button" class="btn-ghost" onclick="deleteStudentRoster(${st.id})">刪除</button>
         </div>`;}).join("");
