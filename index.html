@@ -832,7 +832,12 @@
 
       <div class="teacher-panel" id="teacherHomePanel">
         <div class="teacher-save-bar">
-          <span>👩‍🏫 <strong>導師模式已開啟</strong>（變更自動存檔並同步 GitHub） <button type="button" class="btn-ghost" onclick="setupGitHubSync()">設定 GitHub 同步</button> <button type="button" class="btn-primary" onclick="syncNow()">立即同步</button></span>
+          <span>👩‍🏫 <strong>導師模式已開啟</strong>（變更自動存檔並同步 GitHub） <button type="button" class="btn-ghost" onclick="setupGitHubSync()">設定 GitHub 同步</button> <button type="button" class="btn-primary" onclick="syncNow()">立即同步</button>
+            <div style="margin-top:12px;text-align:left;">
+              <strong>📥 學生送出的成績（收件匣）</strong>
+              <button type="button" class="btn-ghost" onclick="loadGradeInbox()">重新整理</button>
+              <div id="gradeInboxList" style="font-size:13px;margin-top:6px;">載入中…</div>
+            </div></span>
           <button type="button" class="btn-sm" onclick="saveAllDataToStorage(true)">💾 立即存檔</button>
         </div>
         <div class="section-title" style="margin-bottom:8px;">
@@ -1383,7 +1388,7 @@
       const hash = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
       if (hash === TEACHER_PASSWORD_HASH) {
         isTeacherMode = true;
-        unlockSyncWithPassword(input);
+        unlockSyncWithPassword(input); setTimeout(loadGradeInbox, 500);
         closeLoginModal();
         const btn = document.getElementById("modeToggleBtn");
         btn.textContent = "👩‍🏫 導師模式（登出）";
@@ -1577,6 +1582,18 @@
           } else console.warn("GitHub 同步失敗", res.status);
         } catch(e) { console.warn("GitHub 同步失敗", e); }
       }, 1500);
+    }
+    async function loadGradeInbox() {
+      const el = document.getElementById("gradeInboxList");
+      if (!el) return;
+      try {
+        const res = await fetch(GRADE_INBOX_URL + "?t=" + Date.now());
+        const rows = await res.json();
+        const real = rows.filter(r => r[1] && r[1] !== "系統測試");
+        el.innerHTML = real.length ? real.slice().reverse().map(r =>
+          `<div style="padding:6px 0;border-bottom:1px solid #eee;">${new Date(r[0]).toLocaleString("zh-TW")}｜<b>${r[1]}</b>｜${r[2]}｜總分 ${r[4]}｜${r[5]}</div>`).join("")
+          : "目前沒有學生送出的成績";
+      } catch(e) { el.textContent = "讀取失敗，請按重新整理"; }
     }
     function syncNow() {
       if (!localStorage.getItem("ghSyncToken")) { setupGitHubSync(); return; }
