@@ -1272,6 +1272,7 @@
           <button type="button" class="btn-primary" onclick="importGradeInbox()">全部匯入彙整</button>
           <div id="gradeInboxList" style="font-size:13px;margin-top:6px;">載入中…</div>
         </div>
+        <div id="scholarshipSummary" style="margin:10px 0;padding:10px;border:1px solid #bbf7d0;border-radius:10px;background:#f0fdf4;"></div>
         <div id="teacherGradeList"></div>
       </div>
     </section>
@@ -2982,7 +2983,29 @@
       return Array.from(set);
     }
 
+
+    function renderScholarshipSummary() {
+      const el = document.getElementById("scholarshipSummary");
+      if (!el) return;
+      const rows = [];
+      let grand = 0;
+      for (const stu of studentGradeStore) {
+        if (!stu.exams || !stu.exams.length) continue;
+        const exam = stu.exams[stu.exams.length - 1];
+        const prev = stu.exams.length > 1 ? stu.exams[stu.exams.length - 2] : null;
+        const st = evaluateExamSettlement(exam, prev);
+        rows.push({name: stu.studentName, term: exam.term, reward: st.totalReward, deduction: st.totalDeduction, net: st.netAmount});
+        grand += Math.max(0, st.netAmount);
+      }
+      rows.sort((a,b) => b.net - a.net);
+      el.innerHTML = `<strong>💰 獎學金彙整（最新一次段考）</strong>
+        <div style="font-size:13px;margin-top:6px;">` +
+        (rows.length ? rows.map(r => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #dcfce7;"><span>${r.name}（${r.term}）</span><span>獎金 $${r.reward}${r.deduction ? `－扣 $${r.deduction}` : ""}＝<b>$${Math.max(0,r.net)}</b></span></div>`).join("")
+        : "尚無成績資料") +
+        `</div><div style="text-align:right;font-weight:700;margin-top:8px;">全班應發總額：$${grand}</div>`;
+    }
     function renderTeacherGradeOverview() {
+      renderScholarshipSummary();
       const datalist = document.getElementById("studentDatalist");
       const pdfSelect = document.getElementById("pdfStudentFilter");
       const pdfExamSelect = document.getElementById("pdfExamSelect");
