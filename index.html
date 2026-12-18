@@ -2997,11 +2997,11 @@
         grand += Math.max(0, st.netAmount);
         rows.push({name:stu.studentName, term:exam.term, scores:exam.scores, total,
           classRank:exam.classRank, schoolRank:exam.schoolRank,
-          reward:st.totalReward, deduction:st.totalDeduction, net:Math.max(0,st.netAmount)});
+          reward:st.totalReward, deduction:st.totalDeduction, net:Math.max(0,st.netAmount), details:st.details});
       }
       rows.sort((a,b)=>b.net-a.net);
       const head = subjectKeys.map(k=>`<th>${subjectNames[k]}</th>`).join("");
-      const body = rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.name}</td>${subjectKeys.map(k=>`<td>${r.scores[k] ?? "-"}</td>`).join("")}<td>${r.total}</td><td>${r.classRank}</td><td>${r.schoolRank}</td><td>$${r.reward}</td><td>$${r.deduction}</td><td><b>$${r.net}</b></td></tr>`).join("");
+      const body = rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.name}</td>${subjectKeys.map(k=>`<td>${r.scores[k] ?? "-"}</td>`).join("")}<td>${r.total}</td><td>${r.classRank}</td><td>${r.schoolRank}</td><td style="text-align:left;font-size:12px;">${r.details.length ? r.details.join("<br>") : "無獎項"}</td><td>$${r.reward}</td><td>$${r.deduction}</td><td><b>$${r.net}</b></td></tr>`).join("");
       const w = window.open("", "_blank");
       w.document.write(`<html><head><title>文鼎國二 成績與獎學金彙整</title><style>
         body{font-family:"Microsoft JhengHei",sans-serif;padding:24px;} h2{text-align:center;}
@@ -3009,7 +3009,7 @@
         th{background:#eef2ff;} .total{text-align:right;font-size:16px;font-weight:700;margin-top:12px;}
         </style></head><body><h2>文鼎國二班 成績單與獎學金彙整</h2>
         <p>${rows[0] ? rows[0].term : ""}｜匯出日期：${new Date().toLocaleDateString("zh-TW")}</p>
-        <table><tr><th>#</th><th>姓名</th>${head}<th>總分</th><th>班排</th><th>校排</th><th>獎金</th><th>扣款</th><th>實際可領</th></tr>${body}</table>
+        <table><tr><th>#</th><th>姓名</th>${head}<th>總分</th><th>班排</th><th>校排</th><th>獎金計算明細</th><th>獎金</th><th>扣款</th><th>實際可領</th></tr>${body}</table>
         <div class="total">全班應發總額：$${grand}</div>
         <script>window.onload=()=>window.print()<\/script></body></html>`);
       w.document.close();
@@ -3024,13 +3024,13 @@
         const exam = stu.exams[stu.exams.length - 1];
         const prev = stu.exams.length > 1 ? stu.exams[stu.exams.length - 2] : null;
         const st = evaluateExamSettlement(exam, prev);
-        rows.push({name: stu.studentName, term: exam.term, reward: st.totalReward, deduction: st.totalDeduction, net: st.netAmount});
+        rows.push({name: stu.studentName, term: exam.term, reward: st.totalReward, deduction: st.totalDeduction, net: st.netAmount, details: st.details});
         grand += Math.max(0, st.netAmount);
       }
       rows.sort((a,b) => b.net - a.net);
       el.innerHTML = `<strong>💰 獎學金彙整（最新一次段考）</strong> <button type="button" class="btn-pdf" onclick="exportScholarshipPDF()">📄 匯出成績＋獎學金 PDF</button>
         <div style="font-size:13px;margin-top:6px;">` +
-        (rows.length ? rows.map(r => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #dcfce7;"><span>${r.name}（${r.term}）</span><span>獎金 $${r.reward}${r.deduction ? `－扣 $${r.deduction}` : ""}＝<b>$${Math.max(0,r.net)}</b></span></div>`).join("")
+        (rows.length ? rows.map(r => `<div style="padding:5px 0;border-bottom:1px solid #dcfce7;"><div style="display:flex;justify-content:space-between;"><span>${r.name}（${r.term}）</span><span>獎金 $${r.reward}${r.deduction ? `－扣 $${r.deduction}` : ""}＝<b>$${Math.max(0,r.net)}</b></span></div><div style="font-size:12px;color:#555;">${r.details.length ? r.details.join("；") : "無獎項"}</div></div>`).join("")
         : "尚無成績資料") +
         `</div><div style="text-align:right;font-weight:700;margin-top:8px;">全班應發總額：$${grand}</div>`;
     }
