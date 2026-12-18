@@ -3444,7 +3444,7 @@
     // 初始化
     loadAllDataFromStorage();
     loadFromGitHub();
-    setInterval(() => { if (!localEdited) loadFromGitHub(); }, 30000);
+    setInterval(() => { if (!localEdited) loadFromGitHub(); }, 5000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden && !localEdited) loadFromGitHub(); });
     renderHomeConfig();
     renderScheduleList();
