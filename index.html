@@ -2193,6 +2193,7 @@
       } catch(e) {}
       renderDutyList();
       saveAllDataToStorage(false);
+      if (!isTeacherMode) alert("已送出銷次，待導師確認後次數會正式扣減");
     }
 
     function addDutyStudent() {
