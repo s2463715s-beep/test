@@ -1532,7 +1532,7 @@
     let localEdited = false;
     async function loadFromGitHub() {
       try {
-        const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json`, {headers:{Accept:"application/vnd.github+json"}});
+        const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json?t=${Date.now()}`, {headers:{Accept:"application/vnd.github+json"}, cache:"no-store"});
         if (!res.ok) return;
         const d = await res.json();
         ghDataSha = d.sha;
@@ -3444,6 +3444,8 @@
     // 初始化
     loadAllDataFromStorage();
     loadFromGitHub();
+    setInterval(() => { if (!localEdited) loadFromGitHub(); }, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && !localEdited) loadFromGitHub(); });
     renderHomeConfig();
     renderScheduleList();
     renderDutyList();
