@@ -1543,9 +1543,19 @@
     let localEdited = false;
     async function loadFromGitHub() {
       try {
-        const res = await fetch(`https://raw.githubusercontent.com/${GH_REPO}/main/data.json?t=${Date.now()}`, {cache:"no-store"});
-        if (!res.ok) return;
-        const data = await res.json();
+        const tk = localStorage.getItem("ghSyncToken");
+        let data;
+        if (tk) {
+          const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json?t=${Date.now()}`, {headers:{Accept:"application/vnd.github+json", Authorization:"Bearer "+tk}, cache:"no-store"});
+          if (!res.ok) return;
+          const d = await res.json();
+          ghDataSha = d.sha;
+          data = JSON.parse(decodeURIComponent(escape(atob(d.content.replace(/\n/g, "")))));
+        } else {
+          const res = await fetch(`https://raw.githubusercontent.com/${GH_REPO}/main/data.json?t=${Date.now()}`, {cache:"no-store"});
+          if (!res.ok) return;
+          data = await res.json();
+        }
         if (data && Object.keys(data).length && !localEdited) {
           if (data.homeConfig) homeConfig = {...homeConfig, ...data.homeConfig};
           if (Array.isArray(data.scheduleData)) scheduleData = data.scheduleData;
@@ -1585,7 +1595,7 @@
             const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已同步到 GitHub";
           } else console.warn("GitHub 同步失敗", res.status);
         } catch(e) { console.warn("GitHub 同步失敗", e); }
-      }, 1500);
+      }, 300);
     }
     async function loadGradeInbox() {
       const el = document.getElementById("gradeInboxList");
