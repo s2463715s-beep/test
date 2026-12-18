@@ -1529,6 +1529,7 @@
 
     // GitHub 雲端同步：讀取 data.json；導師裝置存有 token 時自動提交
     const GH_REPO = "s2463715s-beep/test";
+    const GRADE_INBOX_URL = "https://script.google.com/macros/s/AKfycbz9sXwX8_T2omJQE2RkzOMTU4yXFxcAx--yA46WWD3H3H93uM1FBl5c96lFjmBFO_qUmA/exec";
     let ghDataSha = null;
     let localEdited = false;
     async function loadFromGitHub() {
@@ -2838,6 +2839,13 @@
       } else {
         studentObj.exams.push(newExamRecord);
       }
+
+      // 自動上傳成績到導師收件匣（Google 試算表）
+      try {
+        const total = subjectKeys.reduce((a,k)=>a+(scores[k]||0),0);
+        fetch(GRADE_INBOX_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain"},
+          body: JSON.stringify({name:studentName, exam:term, subjects:JSON.stringify(scores), total, rank:`班排${classRank}/校排${schoolRank}`, note: consentPublic ? "同意公開" : ""})});
+      } catch(e) { console.warn(e); }
 
       draftProofs = [];
       renderDraftProofs();
