@@ -2744,7 +2744,7 @@
       return 0;
     }
 
-    function evaluateExamSettlement(exam, prevExam, policy = scholarshipPolicy) {
+    function evaluateExamSettlement(exam, prevExam, policy = scholarshipPolicy, studentName) {
       const enrolled = subjectKeys.filter(k => exam.enrolled.includes(k));
       let totalReward = 0;
       let totalDeduction = 0;
@@ -2807,6 +2807,21 @@
         details.push(`校排第 ${exam.schoolRank} 名（級距 ${matchedSchoolTier.minRank}～${matchedSchoolTier.maxRank}）：+$${matchedSchoolTier.amount}`);
       }
 
+      if (studentName) {
+        enrolled.forEach(key => {
+          const peers = studentGradeStore.map(stu=>{
+            const ex=(stu.exams||[]).find(e=>e.term===exam.term && (e.enrolled||[]).includes(key));
+            return ex?{name:stu.studentName,score:Number(ex.scores[key])}:null;
+          }).filter(Boolean).sort((a,b)=>b.score-a.score);
+          const rank = peers.findIndex(x=>x.name===studentName)+1;
+          const curr = Number(exam.scores[key]);
+          let amt=0;
+          if(rank===1 && curr>=95) amt=300;
+          else if(rank===2 && curr>=95) amt=200;
+          else if(rank===3 && curr>=90) amt=100;
+          if(amt>0){ totalReward+=amt; details.push(`${subjectNames[key]} 補習班內第 ${rank} 名（${curr}分）：+$${amt}`); }
+        });
+      }
       const netAmount = totalReward - totalDeduction;
       return {
         enrolled,
@@ -3133,7 +3148,7 @@
         let carry=0, prevCarry=0;
         stu.exams.forEach((exam,i)=>{
           const prev = i>0 ? stu.exams[i-1] : null;
-          const st = evaluateExamSettlement(exam, prev);
+          const st = evaluateExamSettlement(exam, prev, scholarshipPolicy, stu.studentName);
           prevCarry = carry;
           const raw = st.netAmount + carry;
           carry = Math.min(0, raw);
@@ -3188,9 +3203,9 @@
         if (!stu.exams || !stu.exams.length) continue;
         const exam = stu.exams[stu.exams.length - 1];
         const prev = stu.exams.length > 1 ? stu.exams[stu.exams.length - 2] : null;
-        const st = evaluateExamSettlement(exam, prev);
+        const st = evaluateExamSettlement(exam, prev, scholarshipPolicy, stu.studentName);
         let carry=0;
-        const history = stu.exams.map((ex,i)=>{ const s2=evaluateExamSettlement(ex, i>0?stu.exams[i-1]:null); const raw=s2.netAmount+carry; const pay=Math.max(0,raw); carry=Math.min(0,raw); return {term:ex.term, net:pay, raw:s2.netAmount, carry}; });
+        const history = stu.exams.map((ex,i)=>{ const s2=evaluateExamSettlement(ex, i>0?stu.exams[i-1]:null, scholarshipPolicy, stu.studentName); const raw=s2.netAmount+carry; const pay=Math.max(0,raw); carry=Math.min(0,raw); return {term:ex.term, net:pay, raw:s2.netAmount, carry}; });
         const lastHist = history[history.length-1];
         const prevCarry = history.length>1 ? history[history.length-2].carry : 0;
         rows.push({name: stu.studentName, term: exam.term, reward: st.totalReward, deduction: st.totalDeduction, net: lastHist.net, prevCarry, carry: lastHist.carry, details: st.details, history});
