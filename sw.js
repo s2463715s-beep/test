@@ -1,4 +1,4 @@
-const CACHE = "wendeng-g8-v61";
+const CACHE = "wendeng-g8-v62";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"])).then(() => self.skipWaiting()));
 });
