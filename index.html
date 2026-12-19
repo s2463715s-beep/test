@@ -1662,7 +1662,8 @@
       try {
         const res = await fetch(GRADE_INBOX_URL + "?t=" + Date.now());
         const rows = await res.json();
-        const real = rows.filter(r => r[1] && r[1] !== "系統測試" && r[2] !== "值日生銷次"); gradeInboxRows = real;
+        const imported = JSON.parse(localStorage.getItem("importedInbox")||"[]");
+        const real = rows.filter(r => r[1] && r[1] !== "系統測試" && r[2] !== "值日生銷次" && !imported.includes(r[0]+"|"+r[1])); gradeInboxRows = real;
         el.innerHTML = real.length ? real.slice().reverse().map(r =>
           `<div style="padding:6px 0;border-bottom:1px solid #eee;">${new Date(r[0]).toLocaleString("zh-TW")}｜<b>${r[1]}</b>｜${r[2]}｜總分 ${r[4]}｜${r[5]}${r[7] ? `｜<a href="${r[7]}" target="_blank">📷 成績證明</a>` : ""}</div>`).join("")
           : "目前沒有學生送出的成績";
@@ -1685,6 +1686,11 @@
           count++;
         } catch(e) {}
       }
+      const imported = JSON.parse(localStorage.getItem("importedInbox")||"[]");
+      gradeInboxRows.forEach(r=>imported.push(r[0]+"|"+r[1]));
+      localStorage.setItem("importedInbox", JSON.stringify(imported));
+      gradeInboxRows = [];
+      document.getElementById("gradeInboxList").innerHTML = "目前沒有學生送出的成績";
       renderTeacherGradeOverview();
       saveAllDataToStorage(false);
       alert(`已匯入 ${count} 筆學生成績到彙整總覽`);
