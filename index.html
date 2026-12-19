@@ -3146,6 +3146,8 @@
         <div style="text-align:right;font-size:16px;font-weight:700;margin-top:12px;">全班應發總額：$${grand}</div></div>`;
       const box=document.createElement("div"); box.innerHTML=html; box.style.position="fixed"; box.style.left="-9999px"; document.body.appendChild(box);
       try{
+        if(!window.html2canvas){ await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);}); }
+        if(!window.jspdf){ await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);}); }
         const canvas=await html2canvas(box.firstChild,{scale:2});
         const {jsPDF}=window.jspdf;
         const pdf=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
