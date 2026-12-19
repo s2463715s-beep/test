@@ -3126,11 +3126,12 @@
 
 
 
-    async function exportScholarshipPDF() {
+    async function exportScholarshipPDF(onlyName) {
       const rows = [];
       let grand = 0;
       let rangeStart="", rangeEnd="";
       for (const stu of studentGradeStore) {
+        if (onlyName && stu.studentName!==onlyName) continue;
         if (!stu.exams || !stu.exams.length) continue;
         let carry=0, prevCarry=0;
         stu.exams.forEach((exam,i)=>{
@@ -3294,7 +3295,6 @@
                 ` : ""}
               </div>
               <div style="display:flex; gap:6px;">
-                <button type="button" class="btn-sm" onclick="printSingleStudentPDF('${encodeURIComponent(st.studentName)}')">📄 下載個人 PDF</button>
                 ${isTeacherMode ? `
                   <button type="button" class="btn-danger-sm" onclick="deleteStudentAllRecords(${sIdx})">移除學生</button>
                 ` : ""}
@@ -3744,12 +3744,7 @@
         return;
       }
       const dateStr = new Date().toISOString().slice(0, 10);
-      const target = studentGradeStore.find(s => s.studentName === selVal);
-      await downloadSingleStudentPdfFile(
-        target,
-        `文鼎國二 — ${selVal} 段考成績單`,
-        `文鼎國二_${selVal}_成績單_${dateStr}.pdf`
-      );
+      await exportScholarshipPDF(selVal);
     }
 
     async function printSingleStudentPDF(encodedName) {
