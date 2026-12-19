@@ -787,7 +787,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="國二班" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-</head>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script></head>
 <body>
 
   <header>
@@ -3137,18 +3137,25 @@
       rows.sort((a,b)=>b.net-a.net);
       const head = subjectKeys.map(k=>`<th>${subjectNames[k]}</th>`).join("");
       const body = rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.name}</td>${subjectKeys.map(k=>r.enrolled.includes(k)?`<td style="background:#fef3c7;font-weight:800;">★${r.scores[k] ?? "-"}</td>`:`<td style="color:#999;">${r.scores[k] ?? "-"}</td>`).join("")}<td>${r.total}</td><td>${r.classRank}</td><td>${r.schoolRank}</td><td style="text-align:left;font-size:12px;">${r.details.length ? "核對明細：" + r.details.join("；") : "核對明細：無獎項"}</td><td>$${r.reward}</td><td>$${r.deduction}</td><td><b>$${r.net}</b></td></tr>`).join("");
-      const w = window.open("", "_blank");
-      if (!w) { alert("瀏覽器擋住了新視窗，請允許彈出視窗後再按一次匯出。"); return; }
-      w.document.write(`<html><head><title>文鼎國二 成績與獎學金彙整</title><style>
-        body{font-family:"Microsoft JhengHei",sans-serif;padding:24px;} h2{text-align:center;}
-        table{width:100%;border-collapse:collapse;font-size:13px;} th,td{border:1px solid #999;padding:6px;text-align:center;}
-        th{background:#eef2ff;} .total{text-align:right;font-size:16px;font-weight:700;margin-top:12px;}
-        </style></head><body><h2>文鼎國二班 成績單與獎學金彙整</h2>
+      const html = `<div style="font-family:'Microsoft JhengHei',sans-serif;padding:24px;background:#fff;width:1100px;">
+        <h2 style="text-align:center;">文鼎國二班 成績單與獎學金彙整</h2>
         <p>${rows[0] ? rows[0].term : ""}｜★黃底＝有補習科目（獎學金計算科目）｜匯出日期：${new Date().toLocaleDateString("zh-TW")}</p>
-        <table><tr><th>#</th><th>姓名</th>${head}<th>總分</th><th>班排</th><th>校排</th><th>獎金計算明細</th><th>獎金</th><th>扣款</th><th>實際可領</th></tr>${body}</table>
-        <div class="total">全班應發總額：$${grand}</div>
-        <script>window.onload=()=>window.print()<\/script></body></html>`);
-      w.document.close();
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <style>th,td{border:1px solid #999;padding:6px;text-align:center;} th{background:#eef2ff;}</style>
+        <tr><th>#</th><th>姓名</th>${head}<th>總分</th><th>班排</th><th>校排</th><th>獎金計算明細</th><th>獎金</th><th>扣款</th><th>實際可領</th></tr>${body}</table>
+        <div style="text-align:right;font-size:16px;font-weight:700;margin-top:12px;">全班應發總額：$${grand}</div></div>`;
+      const box=document.createElement("div"); box.innerHTML=html; box.style.position="fixed"; box.style.left="-9999px"; document.body.appendChild(box);
+      try{
+        const canvas=await html2canvas(box.firstChild,{scale:2});
+        const {jsPDF}=window.jspdf;
+        const pdf=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+        const img=canvas.toDataURL("image/jpeg",0.92);
+        const wmm=297,hmm=canvas.height*297/canvas.width;
+        let y=0;
+        while(y<hmm){ if(y>0) pdf.addPage(); pdf.addImage(img,"JPEG",0,-y,297,hmm); y+=210; }
+        pdf.save(`文鼎國二_成績獎學金彙整_${new Date().toISOString().slice(0,10)}.pdf`);
+      }catch(e){ alert("PDF 下載失敗："+e.message); }
+      box.remove();
     }
     function renderScholarshipSummary() {
       const el = document.getElementById("scholarshipSummary");
