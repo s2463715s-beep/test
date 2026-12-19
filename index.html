@@ -1679,7 +1679,8 @@
           const m = String(r[5]).match(/班排(\d+)\/校排(\d+)/);
           let stu = studentGradeStore.find(x => x.studentName === name);
           if (!stu) { stu = {studentName:name, consentPublic:false, exams:[]}; studentGradeStore.push(stu); }
-          const rec = {id:`ex-${Date.now()}-${count}`, term, enrolled:Object.keys(scores), scores,
+          const enr = (String(r[6]||"").split("|補習:")[1]||"").split(",").filter(Boolean);
+          const rec = {id:`ex-${Date.now()}-${count}`, term, enrolled: enr.length?enr:[], scores,
             classRank: m?Number(m[1]):0, schoolRank: m?Number(m[2]):0, proofs:[]};
           const idx = stu.exams.findIndex(e => e.term === term);
           if (idx !== -1) stu.exams[idx] = rec; else stu.exams.push(rec);
@@ -3023,7 +3024,7 @@
       try {
         const total = subjectKeys.reduce((a,k)=>a+(scores[k]||0),0);
         await fetch(GRADE_INBOX_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain"},
-          body: JSON.stringify({name:studentName, exam:term, subjects:JSON.stringify(scores), total, rank:`班排${classRank}/校排${schoolRank}`, note: consentPublic ? "同意公開" : "",
+          body: JSON.stringify({name:studentName, exam:term, subjects:JSON.stringify(scores), total, rank:`班排${classRank}/校排${schoolRank}`, note: (consentPublic ? "同意公開" : "") + "|補習:" + enrolled.join(","),
             proof: await combineProofsBase64(draftProofs)})});
       } catch(e) {
         console.warn(e);
