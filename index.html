@@ -2821,8 +2821,8 @@
             const ex=(stu.exams||[]).find(e=>e.term===exam.term && (e.enrolled||[]).includes(key));
             return ex?{name:stu.studentName,score:Number(ex.scores[key])}:null;
           }).filter(Boolean).sort((a,b)=>b.score-a.score);
-          const rank = peers.findIndex(x=>x.name===studentName)+1;
           const curr = Number(exam.scores[key]);
+          const rank = 1 + peers.filter(x=>x.score>curr).length; // 同分同名次，不依匯入順序
           let amt=0;
           if(rank===1 && curr>=95) amt=300;
           else if(rank===2 && curr>=95) amt=200;
@@ -2847,7 +2847,7 @@
         if (st.exams.length > 0) {
           const lastIdx = st.exams.length - 1;
           const prevEx = lastIdx > 0 ? st.exams[lastIdx - 1] : null;
-          const settlement = evaluateExamSettlement(st.exams[lastIdx], prevEx, scholarshipPolicy);
+          const settlement = evaluateExamSettlement(st.exams[lastIdx], prevEx, scholarshipPolicy, st.studentName);
           totalNet += settlement.netAmount;
         }
       });
@@ -3128,7 +3128,7 @@
         }
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
           <span style="font-size:12px; color:var(--muted);">
-            榮譽榜偏好：${consentPublic ? "同意顯示暱稱" : "僅納入統計，不公開姓名"}
+            龍虎榜等全班成績全部到齊後才額外計算，此處金額未含龍虎榜。<br/>榮譽榜偏好：${consentPublic ? "同意顯示暱稱" : "僅納入統計，不公開姓名"}
           </span>
         </div>
       `;
@@ -3220,7 +3220,7 @@
         grand += lastHist.net;
       }
       rows.sort((a,b) => b.net - a.net);
-      el.innerHTML = `<strong>💰 獎學金彙整（最新一次段考）</strong> <button type="button" class="btn-pdf" onclick="exportScholarshipPDF()">📄 匯出成績＋獎學金 PDF</button>
+      el.innerHTML = `<strong>💰 獎學金彙整（最新一次段考）</strong> <span style="font-size:12px;color:#b45309;">龍虎榜依目前已匯入成績暫算，全班到齊後定案</span> <button type="button" class="btn-pdf" onclick="exportScholarshipPDF()">📄 匯出成績＋獎學金 PDF</button>
         <div style="font-size:13px;margin-top:6px;">` +
         (rows.length ? rows.map(r => `<div style="padding:5px 0;border-bottom:1px solid #dcfce7;"><div style="display:flex;justify-content:space-between;"><span>${r.name}（${r.term}）</span><span>獎金 $${r.reward}${r.deduction ? `－扣 $${r.deduction}` : ""}${r.prevCarry ? `－上次欠扣 $${-r.prevCarry}` : ""}＝實領 <b>$${r.net}</b>${r.carry ? `（欠扣 $${-r.carry} 累積下次）` : ""}</span></div><div style="font-size:12px;color:#555;">${r.details.length ? "核對明細：" + r.details.join("；") : "核對明細：無獎項"}</div><div style="font-size:12px;color:#0369a1;">歷次領獎：${r.history.map(h=>`${h.term.split(" ").pop()} 實領$${h.net}${h.carry?`（欠扣$${-h.carry}累積下次）`:""}`).join("｜")}（累計實領 $${r.history.reduce((a,h)=>a+h.net,0)}）</div></div>`).join("")
         : "尚無成績資料") +
@@ -3261,7 +3261,7 @@
       container.innerHTML = studentGradeStore.map((st, sIdx) => {
         const rowsHtml = st.exams.map((ex, eIdx) => {
           const prevEx = eIdx > 0 ? st.exams[eIdx - 1] : null;
-          const setl = evaluateExamSettlement(ex, prevEx, scholarshipPolicy);
+          const setl = evaluateExamSettlement(ex, prevEx, scholarshipPolicy, st.studentName);
           const avgAll = (subjectKeys.reduce((acc, k) => acc + Number(ex.scores[k]), 0) / subjectKeys.length).toFixed(1);
           const netText = setl.netAmount >= 0 ? `+$${setl.netAmount}` : `-$${Math.abs(setl.netAmount)}`;
           const proofCount = Array.isArray(ex.proofs) ? ex.proofs.length : 0;
@@ -3297,7 +3297,7 @@
         const latestIdx = st.exams.length - 1;
         const latestExam = st.exams[latestIdx];
         const latestPrev = latestIdx > 0 ? st.exams[latestIdx - 1] : null;
-        const latestSetl = latestExam ? evaluateExamSettlement(latestExam, latestPrev, scholarshipPolicy) : null;
+        const latestSetl = latestExam ? evaluateExamSettlement(latestExam, latestPrev, scholarshipPolicy, st.studentName) : null;
 
         const allProofsHtml = st.exams.flatMap(ex =>
           (ex.proofs || []).map(p =>
