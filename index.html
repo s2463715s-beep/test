@@ -864,7 +864,8 @@
           本週班級重點
           <span class="tag blue">置頂公告</span>
         </div>
-        <img src="announcement.png" alt="最新消息" style="width:100%;border-radius:12px;margin-bottom:10px;" />
+        <img id="announcementImg" src="announcement.png" alt="最新消息" style="width:100%;border-radius:12px;margin-bottom:10px;" />
+        <script>if(new Date()>new Date("2027-01-03T00:00:00+08:00"))document.getElementById("announcementImg").style.display="none";</script>
         <div id="homeTopAnnouncements"></div>
       </div>
 
