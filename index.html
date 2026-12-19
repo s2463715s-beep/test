@@ -3696,7 +3696,7 @@
         return;
       }
       const dateStr = new Date().toISOString().slice(0, 10);
-      const termFilter = document.getElementById("pdfExamSelect")?.value || "ALL_EXAMS";
+      const termFilter = "ALL_EXAMS";
       const examPages = buildExamPagesForClass(studentGradeStore, termFilter);
       const pdfBlob = createSingleExamPerPagePdfBlob(examPages);
       const suffix = termFilter !== "ALL_EXAMS" ? `_${termFilter.replace(/\s+/g, "_")}` : "_每次段考各一頁";
