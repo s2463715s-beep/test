@@ -1415,6 +1415,29 @@
     <button type="button" class="nav-btn" data-tab="game" onclick="switchTab('game')">
       <span class="ico">🎮</span>遊戲
     </button>
+    <button type="button" class="nav-btn" data-tab="dinner" onclick="switchTab('dinner');renderDinner();">
+      <span class="ico">🍱</span>晚餐
+    </button>
+    <section id="tab-dinner" class="tab-panel">
+      <div class="card">
+        <div class="section-title">🍱 今日晚餐 <span class="tag blue" id="dinnerDateTag"></span></div>
+        <div id="dinnerSummary" style="font-size:14px;margin:8px 0;"></div>
+        <div id="dinnerList"></div>
+      </div>
+      <div class="card teacher-panel">
+        <div class="section-title">導師：餐費管理</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <select id="dinnerStudentSelect" style="flex:1;min-width:140px;"></select>
+          <input type="number" id="dinnerTopupAmt" placeholder="儲值金額" style="width:110px;" />
+          <button type="button" class="btn-sm" onclick="dinnerTopup()">儲值</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <input type="number" id="dinnerPriceInput" placeholder="每餐價格" style="width:110px;" />
+          <button type="button" class="btn-sm" onclick="dinnerSetPrice()">設定餐價</button>
+        </div>
+        <div id="dinnerBalanceList" style="margin-top:10px;"></div>
+      </div>
+    </section>
   </nav>
 
   <script>
@@ -1541,6 +1564,7 @@
       "115學年 第2學期 第3次段考"
     ];
 
+    let dinnerData = {price:80, balances:{}, orders:{}, history:[]};
     let studentGradeStore = [
       {
         studentName: "小明",
@@ -1626,6 +1650,7 @@
           if (Array.isArray(data.examTermOptions) && data.examTermOptions.length) examTermOptions = data.examTermOptions;
           if (Array.isArray(data.studentGradeStore)) studentGradeStore = data.studentGradeStore;
           if (Array.isArray(data.studentRoster) && data.studentRoster.length) studentRoster = data.studentRoster;
+          if (data.dinnerData) dinnerData = data.dinnerData;
           renderHomeConfig(); renderScheduleList(); renderDutyList(); renderClassRules(); renderStudentRoster();
           const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已從 GitHub 同步";
         }
@@ -1665,7 +1690,7 @@
         const res = await fetch(GRADE_INBOX_URL + "?t=" + Date.now());
         const rows = await res.json();
         const imported = JSON.parse(localStorage.getItem("importedInbox")||"[]");
-        const real = rows.filter(r => r[1] && r[1] !== "系統測試" && r[2] !== "值日生銷次" && !imported.includes(r[0]+"|"+r[1])); gradeInboxRows = real;
+        const real = rows.filter(r => r[1] && r[1] !== "系統測試" && r[2] !== "值日生銷次" && !String(r[2]).includes("遊戲排行榜") && !imported.includes(r[0]+"|"+r[1])); gradeInboxRows = real;
         el.innerHTML = real.length ? real.slice().reverse().map(r =>
           `<div style="padding:6px 0;border-bottom:1px solid #eee;">${new Date(r[0]).toLocaleString("zh-TW")}｜<b>${r[1]}</b>｜${r[2]}｜總分 ${r[4]}｜${r[5]}${r[7] ? `｜<a href="${r[7]}" target="_blank">📷 成績證明</a>` : ""}</div>`).join("")
           : "目前沒有學生送出的成績";
@@ -1799,6 +1824,7 @@
         examTermOptions,
         studentGradeStore,
         studentRoster,
+        dinnerData,
         storageQuotaMB
       };
       try {
@@ -1837,6 +1863,7 @@
         }
         if (Array.isArray(data.studentGradeStore)) studentGradeStore = data.studentGradeStore;
         if (Array.isArray(data.studentRoster) && data.studentRoster.length) studentRoster = data.studentRoster;
+        if (data.dinnerData) dinnerData = data.dinnerData;
         if (data.storageQuotaMB) storageQuotaMB = Number(data.storageQuotaMB) || 200;
         if (data.savedAt) {
           document.getElementById("saveStatusSub").textContent = `已載入存檔（${data.savedAt.slice(-8)}）`;
@@ -4010,6 +4037,60 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r=>r.update());
       let refreshing=false;
       navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(!refreshing){refreshing=true;location.reload();} });
+
+    function dinnerToday(){ return new Date().toISOString().slice(0,10); }
+    function renderDinner(){
+      const today=dinnerToday();
+      document.getElementById("dinnerDateTag").textContent=today;
+      const orders=dinnerData.orders[today]||{};
+      const ordered=Object.keys(orders).filter(n=>orders[n].ordered);
+      const picked=ordered.filter(n=>orders[n].picked);
+      document.getElementById("dinnerSummary").innerHTML=`今日訂餐 <b>${ordered.length}</b> 份｜已領餐 <b>${picked.length}</b> 人｜每餐 $${dinnerData.price}`;
+      document.getElementById("dinnerList").innerHTML=studentRoster.map(st=>{
+        const o=orders[st.name]||{};
+        const bal=dinnerData.balances[st.name]||0;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #eee;">
+          <span>${st.name} <span style="font-size:12px;color:${bal<100?"#dc2626":"#888"};">餘額 $${bal}${bal<100?" ⚠️不足100":""}</span></span>
+          <span style="display:flex;gap:6px;">
+            <button type="button" class="btn-sm" onclick="dinnerOrder('${st.name}')">${o.ordered?"✅已訂":"訂餐"}</button>
+            <button type="button" class="btn-sm" onclick="dinnerPick('${st.name}')" ${o.ordered?"":"disabled"}>${o.picked?"✅已領":"領餐勾選"}</button>
+          </span></div>`;
+      }).join("");
+      const sel=document.getElementById("dinnerStudentSelect");
+      if(sel) sel.innerHTML=studentRoster.map(st=>`<option>${st.name}</option>`).join("");
+      const bl=document.getElementById("dinnerBalanceList");
+      if(bl) bl.innerHTML=studentRoster.map(st=>{
+        const bal=dinnerData.balances[st.name]||0;
+        const hist=dinnerData.history.filter(h=>h.name===st.name).slice(-5).map(h=>`${h.date} ${h.type} $${h.amt}`).join("｜");
+        return `<div style="font-size:13px;padding:4px 0;border-bottom:1px solid #eee;">${st.name}：結餘 <b style="color:${bal<100?"#dc2626":"#16a34a"};">$${bal}</b>${bal<100?" ⚠️請通知家長儲值":""}<br><span style="color:#888;font-size:12px;">${hist||"無紀錄"}</span></div>`;
+      }).join("");
+    }
+    function dinnerOrder(name){
+      const today=dinnerToday();
+      if(!dinnerData.orders[today]) dinnerData.orders[today]={};
+      const o=dinnerData.orders[today][name]||{};
+      if(o.ordered){ delete dinnerData.orders[today][name]; dinnerData.balances[name]=(dinnerData.balances[name]||0)+dinnerData.price; dinnerData.history.push({date:today,name,type:"取消訂餐退費",amt:dinnerData.price}); }
+      else { dinnerData.orders[today][name]={ordered:true,picked:false}; dinnerData.balances[name]=(dinnerData.balances[name]||0)-dinnerData.price; dinnerData.history.push({date:today,name,type:"晚餐扣款",amt:-dinnerData.price}); }
+      renderDinner(); saveAllDataToStorage(false);
+    }
+    function dinnerPick(name){
+      const today=dinnerToday();
+      const o=(dinnerData.orders[today]||{})[name]; if(!o) return;
+      o.picked=!o.picked; renderDinner(); saveAllDataToStorage(false);
+    }
+    function dinnerTopup(){
+      const name=document.getElementById("dinnerStudentSelect").value;
+      const amt=Number(document.getElementById("dinnerTopupAmt").value)||0;
+      if(!name||amt<=0){alert("請選學生並輸入儲值金額");return;}
+      dinnerData.balances[name]=(dinnerData.balances[name]||0)+amt;
+      dinnerData.history.push({date:dinnerToday(),name,type:"儲值",amt});
+      renderDinner(); saveAllDataToStorage(false); alert(name+" 儲值 $"+amt+"，結餘 $"+dinnerData.balances[name]);
+    }
+    function dinnerSetPrice(){
+      const amt=Number(document.getElementById("dinnerPriceInput").value)||0;
+      if(amt<=0){alert("請輸入餐價");return;}
+      dinnerData.price=amt; renderDinner(); saveAllDataToStorage(false);
+    }
   </script>
 </body>
 </html>
