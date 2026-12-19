@@ -1415,29 +1415,8 @@
     <button type="button" class="nav-btn" data-tab="game" onclick="switchTab('game')">
       <span class="ico">🎮</span>遊戲
     </button>
-    <button type="button" class="nav-btn" data-tab="dinner" onclick="switchTab('dinner');renderDinner();">
-      <span class="ico">🍱</span>晚餐
-    </button>
-    <section id="tab-dinner" class="tab-panel">
-      <div class="card">
-        <div class="section-title">🍱 今日晚餐 <span class="tag blue" id="dinnerDateTag"></span></div>
-        <div id="dinnerSummary" style="font-size:14px;margin:8px 0;"></div>
-        <div id="dinnerList"></div>
-      </div>
-      <div class="card teacher-panel">
-        <div class="section-title">導師：餐費管理</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          <select id="dinnerStudentSelect" style="flex:1;min-width:140px;"></select>
-          <input type="number" id="dinnerTopupAmt" placeholder="儲值金額" style="width:110px;" />
-          <button type="button" class="btn-sm" onclick="dinnerTopup()">儲值</button>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <input type="number" id="dinnerPriceInput" placeholder="每餐價格" style="width:110px;" />
-          <button type="button" class="btn-sm" onclick="dinnerSetPrice()">設定餐價</button>
-        </div>
-        <div id="dinnerBalanceList" style="margin-top:10px;"></div>
-      </div>
-    </section>
+    
+    
   </nav>
 
   <script>
@@ -4052,8 +4031,8 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
         return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #eee;">
           <span>${st.name} <span style="font-size:12px;color:${bal<100?"#dc2626":"#888"};">餘額 $${bal}${bal<100?" ⚠️不足100":""}</span></span>
           <span style="display:flex;gap:6px;">
-            <button type="button" class="btn-sm" onclick="dinnerOrder('${st.name}')">${o.ordered?"✅已訂":"訂餐"}</button>
-            <button type="button" class="btn-sm" onclick="dinnerPick('${st.name}')" ${o.ordered?"":"disabled"}>${o.picked?"✅已領":"領餐勾選"}</button>
+            
+            
           </span></div>`;
       }).join("");
       const sel=document.getElementById("dinnerStudentSelect");
