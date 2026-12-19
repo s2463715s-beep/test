@@ -3660,11 +3660,6 @@
     }
 
     async function deliverPdfBlob(pdfBlob, fileName) {
-      const file = new File([pdfBlob], fileName, {type: "application/pdf"});
-      if (navigator.canShare && navigator.canShare({files: [file]})) {
-        try { await navigator.share({files: [file], title: fileName}); return; }
-        catch(e) { if (e && e.name === "AbortError") return; }
-      }
       const url = URL.createObjectURL(pdfBlob);
       const a = document.createElement("a");
       a.href = url;
