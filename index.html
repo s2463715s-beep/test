@@ -3692,20 +3692,20 @@
 
     async function downloadClassReportCardPdf() {
       if (!isTeacherMode) { alert("僅導師模式可下載全班成績 PDF。"); return; }
-      const semesters=[["上學期","第1學期"],["下學期","第2學期"]];
+      const semesters=[["上學期","上學期"],["下學期","下學期"]];
       let pagesHtml="";
       for(const [label,key] of semesters){
         const terms=[1,2,3].map(n=>`115學年 ${key} 第${n}次段考`);
         const head=subjectKeys.map(k=>`<th colspan="3">${subjectNames[k]}</th>`).join("");
         const sub=subjectKeys.map(()=>`<th>1</th><th>2</th><th>3</th>`).join("");
         const body=studentGradeStore.map((stu,i)=>{
-          const ranks=terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex?`班${ex.classRank}/校${ex.schoolRank}`:"-"}</td>`;}).join("");
+          const ranks=terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex?ex.classRank:"-"}</td>`;}).join("")+terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex?ex.schoolRank:"-"}</td>`;}).join("");
           const cells=subjectKeys.map(k=>terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex?ex.scores[k]:"-"}</td>`;}).join("")).join("");
           return `<tr><td>${i+1}</td><td>${stu.studentName}</td>${cells}${ranks}</tr>`;
         }).join("");
         pagesHtml+=`<div style="page-break-after:always;padding:24px;"><h2 style="text-align:center;">文鼎國二班 全班成績單（${label}）</h2>
         <table style="width:100%;border-collapse:collapse;font-size:12px;"><style>th,td{border:1px solid #999;padding:4px;text-align:center;}th{background:#eef2ff;}</style>
-        <tr><th rowspan="2">#</th><th rowspan="2">姓名</th>${head}<th colspan="3">排名（班/校）</th></tr><tr>${sub}<th>1</th><th>2</th><th>3</th></tr>${body}</table></div>`;
+        <tr><th rowspan="2">#</th><th rowspan="2">姓名</th>${head}<th colspan="3">班排</th><th colspan="3">校排</th></tr><tr>${sub}<th>1</th><th>2</th><th>3</th><th>1</th><th>2</th><th>3</th></tr>${body}</table></div>`;
       }
       const box=document.createElement("div");
       box.innerHTML=`<div style="font-family:'Microsoft JhengHei',sans-serif;background:#fff;width:1100px;">${pagesHtml}</div>`;
