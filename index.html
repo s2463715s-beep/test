@@ -3019,9 +3019,10 @@
         await fetch(GRADE_INBOX_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain"},
           body: JSON.stringify({name:studentName, exam:term, subjects:JSON.stringify(scores), total, rank:`班排${classRank}/校排${schoolRank}`, note: consentPublic ? "同意公開" : "",
             proof: await combineProofsBase64(draftProofs)})});
+        alert("✅ 成績與證明已上傳導師收件匣");
       } catch(e) {
         console.warn(e);
-        alert("成績已存在這支裝置，但上傳導師收件匣失敗，請檢查網路後再送一次。");
+        alert("成績已存在這支裝置，但上傳導師收件匣失敗：" + e.message);
       }
 
       draftProofs = [];
