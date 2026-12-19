@@ -3904,11 +3904,18 @@
       try{
         const res=await fetch(GRADE_INBOX_URL+"?t="+Date.now());
         const rows=await res.json();
+        const now=new Date(); const day=now.getDay();
+        const sunday=new Date(now); sunday.setDate(now.getDate()+(day===0?0:7-day)); sunday.setHours(22,0,0,0);
+        const weekStart=new Date(sunday); weekStart.setDate(sunday.getDate()-7);
         const best={};
-        rows.filter(r=>r[2]===(gameMode==="vocab"?"單字遊戲排行榜":"化學遊戲排行榜")).forEach(r=>{ if(!best[r[1]]||Number(r[4])>best[r[1]]) best[r[1]]=Number(r[4]); });
-        const arr=Object.entries(best).sort((a,b)=>b[1]-a[1]).slice(0,10);
+        rows.filter(r=>r[2]===(gameMode==="vocab"?"單字遊戲排行榜":"化學遊戲排行榜")).forEach(r=>{
+          const t=new Date(r[0]);
+          if(t>weekStart && t<=sunday && (!best[r[1]]||Number(r[4])>best[r[1]].score)) best[r[1]]={score:Number(r[4]),time:t};
+        });
+        const arr=Object.entries(best).sort((a,b)=>b[1].score-a[1].score).slice(0,10);
         const medals=["🥇","🥈","🥉"];
-        el.innerHTML=arr.length?arr.map((x,i)=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;"><span>${medals[i]||(i+1)+"."} ${x[0]}</span><b>${x[1]} 分</b></div>`).join(""):"還沒有人上榜，快來挑戰！";
+        const fmt=d=>`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+        el.innerHTML=`<div style="font-size:12px;color:#b45309;margin-bottom:6px;">🏆 每週榜一挑戰賽：週日 22:00 止，最高分拿獎品！（本週統計至 ${fmt(sunday)}）</div>`+(arr.length?arr.map((x,i)=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;"><span>${medals[i]||(i+1)+"."} ${x[0]} <span style="font-size:11px;color:#888;">${fmt(x[1].time)}</span></span><b>${x[1].score} 分</b></div>`).join(""):"還沒有人上榜，快來挑戰！");
       }catch(e){ el.textContent="排行榜讀取失敗"; }
     }
 
