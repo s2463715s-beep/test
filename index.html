@@ -1944,9 +1944,9 @@
         const head=ROSTER_DAYS.map(([,label])=>`<th style="padding:6px;border:1px solid var(--border);">${label}</th>`).join("");
         const timeRow=ROSTER_DAYS.map(([k])=>`<td style="padding:6px;border:1px solid var(--border);">${cell(k,"time")}</td>`).join("");
         const courseRow=ROSTER_DAYS.map(([k])=>`<td style="padding:6px;border:1px solid var(--border);">${cell(k,"course")}</td>`).join("");
-        return `<div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;">
-          <strong>${st.id}. ${escHtml(st.name)}</strong> <span style="color:var(--muted);font-size:12.5px;">${escHtml(st.school)} ${escHtml(st.className||st.classSeat||"")}</span>
-          ${st.subjects?`<div style="font-size:13px;margin-top:6px;">補習科目：${escHtml(st.subjects)}</div>`:""}
+        return `<details style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;">
+          <summary style="cursor:pointer;list-style:none;"><strong>${st.id}. ${escHtml(st.name)}</strong> <span style="color:var(--muted);font-size:12.5px;">${escHtml(st.school)} ${escHtml(st.className||st.classSeat||"")}</span>
+          ${st.subjects?`<span style="font-size:13px;margin-left:8px;">${escHtml(st.subjects)}</span>`:""}</summary>
           <div style="overflow-x:auto;"><table style="width:100%;min-width:640px;border-collapse:collapse;margin-top:8px;font-size:13px;text-align:center;">
             <tr><th style="padding:6px;border:1px solid var(--border);"></th>${head}</tr>
             <tr><th style="padding:6px;border:1px solid var(--border);white-space:nowrap;">時間</th>${timeRow}</tr>
@@ -1954,7 +1954,7 @@
           </table></div>
           <button type="button" class="btn-ghost" onclick="editStudentRoster(${st.id})">編輯</button>
           <button type="button" class="btn-ghost" onclick="deleteStudentRoster(${st.id})">刪除</button>
-        </div>`;}).join("");
+        </details>`;}).join("");
     }
     function saveStudentRoster(){
       const name=document.getElementById("rosterName").value.trim();
