@@ -3107,9 +3107,6 @@
           <span style="font-size:12px; color:var(--muted);">
             榮譽榜偏好：${consentPublic ? "同意顯示暱稱" : "僅納入統計，不公開姓名"}
           </span>
-          <button type="button" class="btn-pdf" onclick="printSingleStudentPDF('${encodeURIComponent(studentName)}')">
-            📄 下載個人成績 PDF
-          </button>
         </div>
       `;
     }
@@ -3140,11 +3137,12 @@
           prevCarry = carry;
           const raw = st.netAmount + carry;
           carry = Math.min(0, raw);
-          if(i===stu.exams.length-1){
+          if(onlyName || i===stu.exams.length-1){
             const total = subjectKeys.reduce((a,k)=>a+(Number(exam.scores[k])||0),0);
             const pay = Math.max(0, raw);
             grand += pay;
-            if(!rangeStart || (prev && prev.term<rangeStart)) rangeStart = prev?prev.term:exam.term;
+            if(onlyName){ if(i===0) rangeStart = exam.term; }
+            else if(!rangeStart || (prev && prev.term<rangeStart)) rangeStart = prev?prev.term:exam.term;
             if(exam.term>rangeEnd) rangeEnd = exam.term;
             rows.push({name:stu.studentName, term:exam.term, prevTerm:prev?prev.term:"", scores:exam.scores, prevScores:prev?prev.scores:null, enrolled:exam.enrolled||[], total,
               classRank:exam.classRank, schoolRank:exam.schoolRank,
@@ -3156,11 +3154,11 @@
       const body = rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.name}<br><span style="font-size:11px;">${r.term.replace("115學年 ","").replace("第1學期","上學期").replace("第2學期","下學期")}</span></td>${subjectKeys.map(k=>{const cur=r.scores[k]??"-";const pv=r.prevScores?r.prevScores[k]:null;const d=pv!=null?cur-pv:null;const dt=d===null?"":`<br><span style="font-size:11px;color:${d>=0?"#16a34a":"#dc2626"};">上次${pv} ${d>=0?"+":""}${d}</span>`;return r.enrolled.includes(k)?`<td style="background:#fef3c7;font-weight:800;">★${cur}${dt}</td>`:`<td style="color:#999;">${cur}${dt}</td>`;}).join("")}<td>${r.total}</td><td>${r.classRank}</td><td>${r.schoolRank}</td><td style="text-align:left;font-size:12px;">${r.details.length ? "核對明細：" + r.details.join("；") : "核對明細：無獎項"}</td><td>$${r.reward}</td><td>$${r.deduction}</td><td>${r.prevCarry?`上次欠扣 $${-r.prevCarry}<br>`:""}<b>實領 $${r.net}</b>${r.carry?`<br><span style="color:#dc2626;">欠扣 $${-r.carry} 累積下次</span>`:""}</td></tr>`).join("");
       const box=document.createElement("div");
       box.innerHTML=`<div style="font-family:'Microsoft JhengHei',sans-serif;padding:24px;background:#fff;width:1100px;">
-        <h2 style="text-align:center;">文鼎國二班 成績單與獎學金彙整</h2>
+        <h2 style="text-align:center;">文鼎國二班 ${onlyName?onlyName+" 歷年成績與獎學金":"成績單與獎學金彙整"}</h2>
         <p>${rangeStart}～${rangeEnd}｜★黃底＝有補習科目｜匯出日期：${new Date().toLocaleDateString("zh-TW")}</p>
         <table style="width:100%;border-collapse:collapse;font-size:13px;"><style>th,td{border:1px solid #999;padding:6px;text-align:center;}th{background:#eef2ff;}</style>
         <tr><th>#</th><th>姓名</th>${head}<th>總分</th><th>班排</th><th>校排</th><th>獎金計算明細</th><th>獎金</th><th>扣款</th><th>實際可領</th></tr>${body}</table>
-        <div style="text-align:right;font-size:16px;font-weight:700;margin-top:12px;">全班應發總額：$${grand}</div></div>`;
+        <div style="text-align:right;font-size:16px;font-weight:700;margin-top:12px;">${onlyName?"歷次實領累計":"全班應發總額"}：$${grand}</div></div>`;
       box.style.cssText="position:fixed;left:-9999px;top:0;"; document.body.appendChild(box);
       try{
         const load=src=>new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
@@ -3193,13 +3191,15 @@
         const st = evaluateExamSettlement(exam, prev);
         let carry=0;
         const history = stu.exams.map((ex,i)=>{ const s2=evaluateExamSettlement(ex, i>0?stu.exams[i-1]:null); const raw=s2.netAmount+carry; const pay=Math.max(0,raw); carry=Math.min(0,raw); return {term:ex.term, net:pay, raw:s2.netAmount, carry}; });
-        rows.push({name: stu.studentName, term: exam.term, reward: st.totalReward, deduction: st.totalDeduction, net: st.netAmount, details: st.details, history});
-        grand += Math.max(0, st.netAmount);
+        const lastHist = history[history.length-1];
+        const prevCarry = history.length>1 ? history[history.length-2].carry : 0;
+        rows.push({name: stu.studentName, term: exam.term, reward: st.totalReward, deduction: st.totalDeduction, net: lastHist.net, prevCarry, carry: lastHist.carry, details: st.details, history});
+        grand += lastHist.net;
       }
       rows.sort((a,b) => b.net - a.net);
       el.innerHTML = `<strong>💰 獎學金彙整（最新一次段考）</strong> <button type="button" class="btn-pdf" onclick="exportScholarshipPDF()">📄 匯出成績＋獎學金 PDF</button>
         <div style="font-size:13px;margin-top:6px;">` +
-        (rows.length ? rows.map(r => `<div style="padding:5px 0;border-bottom:1px solid #dcfce7;"><div style="display:flex;justify-content:space-between;"><span>${r.name}（${r.term}）</span><span>獎金 $${r.reward}${r.deduction ? `－扣 $${r.deduction}` : ""}＝<b>$${Math.max(0,r.net)}</b></span></div><div style="font-size:12px;color:#555;">${r.details.length ? "核對明細：" + r.details.join("；") : "核對明細：無獎項"}</div><div style="font-size:12px;color:#0369a1;">歷次領獎：${r.history.map(h=>`${h.term.split(" ").pop()} 實領$${h.net}${h.carry?`（欠扣$${-h.carry}累積下次）`:""}`).join("｜")}（累計實領 $${r.history.reduce((a,h)=>a+h.net,0)}）</div></div>`).join("")
+        (rows.length ? rows.map(r => `<div style="padding:5px 0;border-bottom:1px solid #dcfce7;"><div style="display:flex;justify-content:space-between;"><span>${r.name}（${r.term}）</span><span>獎金 $${r.reward}${r.deduction ? `－扣 $${r.deduction}` : ""}${r.prevCarry ? `－上次欠扣 $${-r.prevCarry}` : ""}＝實領 <b>$${r.net}</b>${r.carry ? `（欠扣 $${-r.carry} 累積下次）` : ""}</span></div><div style="font-size:12px;color:#555;">${r.details.length ? "核對明細：" + r.details.join("；") : "核對明細：無獎項"}</div><div style="font-size:12px;color:#0369a1;">歷次領獎：${r.history.map(h=>`${h.term.split(" ").pop()} 實領$${h.net}${h.carry?`（欠扣$${-h.carry}累積下次）`:""}`).join("｜")}（累計實領 $${r.history.reduce((a,h)=>a+h.net,0)}）</div></div>`).join("")
         : "尚無成績資料") +
         `</div><div style="text-align:right;font-weight:700;margin-top:8px;">全班應發總額：$${grand}</div>`;
     }
@@ -3691,16 +3691,38 @@
     }
 
     async function downloadClassReportCardPdf() {
-      if (!isTeacherMode) {
-        alert("僅導師模式可下載全班成績 PDF。");
-        return;
+      if (!isTeacherMode) { alert("僅導師模式可下載全班成績 PDF。"); return; }
+      const semesters=[["上學期","第1學期"],["下學期","第2學期"]];
+      let pagesHtml="";
+      for(const [label,key] of semesters){
+        const terms=[1,2,3].map(n=>`115學年 ${key} 第${n}次段考`);
+        const head=subjectKeys.map(k=>`<th colspan="3">${subjectNames[k]}</th>`).join("");
+        const sub=subjectKeys.map(()=>`<th>1</th><th>2</th><th>3</th>`).join("");
+        const body=studentGradeStore.map((stu,i)=>{
+          const cells=subjectKeys.map(k=>terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex?ex.scores[k]:"-"}</td>`;}).join("")).join("");
+          return `<tr><td>${i+1}</td><td>${stu.studentName}</td>${cells}</tr>`;
+        }).join("");
+        pagesHtml+=`<div style="page-break-after:always;padding:24px;"><h2 style="text-align:center;">文鼎國二班 全班成績單（${label}）</h2>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;"><style>th,td{border:1px solid #999;padding:4px;text-align:center;}th{background:#eef2ff;}</style>
+        <tr><th rowspan="2">#</th><th rowspan="2">姓名</th>${head}</tr><tr>${sub}</tr>${body}</table></div>`;
       }
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const termFilter = "ALL_EXAMS";
-      const examPages = buildExamPagesForClass(studentGradeStore, termFilter);
-      const pdfBlob = createSingleExamPerPagePdfBlob(examPages);
-      const suffix = termFilter !== "ALL_EXAMS" ? `_${termFilter.replace(/\s+/g, "_")}` : "_每次段考各一頁";
-      await deliverPdfBlob(pdfBlob, `文鼎國二_全班成績單${suffix}_${dateStr}.pdf`);
+      const box=document.createElement("div");
+      box.innerHTML=`<div style="font-family:'Microsoft JhengHei',sans-serif;background:#fff;width:1100px;">${pagesHtml}</div>`;
+      box.style.cssText="position:fixed;left:-9999px;top:0;"; document.body.appendChild(box);
+      try{
+        const load=src=>new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+        if(!window.html2canvas) await load("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+        if(!window.jspdf) await load("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+        const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+        const kids=box.firstChild.children;
+        for(let i=0;i<kids.length;i++){
+          const canvas=await html2canvas(kids[i],{scale:2});
+          if(i>0) pdf.addPage();
+          pdf.addImage(canvas.toDataURL("image/jpeg",0.92),"JPEG",0,0,297,canvas.height*297/canvas.width);
+        }
+        pdf.save("文鼎國二_全班成績單_"+new Date().toISOString().slice(0,10)+".pdf");
+      }catch(e){ alert("PDF 下載失敗："+e.message); }
+      box.remove();
     }
 
     async function downloadSingleStudentPdfFile(studentObj, titleText, fileName) {
