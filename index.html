@@ -1522,9 +1522,12 @@
       rank2Amt: 200,
       rank3Amt: 100,
       schoolTiers: [
-        { minRank: 1, maxRank: 10, amount: 500 },
-        { minRank: 11, maxRank: 30, amount: 300 },
-        { minRank: 31, maxRank: 50, amount: 100 }
+        { minRank: 1, maxRank: 1, amount: 3000 },
+        { minRank: 2, maxRank: 2, amount: 2000 },
+        { minRank: 3, maxRank: 3, amount: 1000 },
+        { minRank: 4, maxRank: 5, amount: 700 },
+        { minRank: 6, maxRank: 10, amount: 500 },
+        { minRank: 11, maxRank: 30, amount: 300 }
       ]
     };
 
@@ -1630,7 +1633,7 @@
           if (Array.isArray(data.studentGradeStore)) studentGradeStore = data.studentGradeStore;
           if (Array.isArray(data.studentRoster) && data.studentRoster.length) studentRoster = data.studentRoster;
           if (data.dinnerData) dinnerData = data.dinnerData;
-          renderHomeConfig(); renderScheduleList(); renderDutyList(); renderClassRules(); renderStudentRoster();
+          renderHomeConfig(); renderScheduleList(); renderDutyList(); renderClassRules(); renderStudentRoster(); renderScholarshipPolicy();
           const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已從 GitHub 同步";
         }
       } catch(e) { console.warn("GitHub 同步讀取失敗", e); }
