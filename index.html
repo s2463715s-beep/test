@@ -1976,7 +1976,7 @@
         schedule[k]={time:document.getElementById("rosterTime"+cap).value.trim(),course:document.getElementById("rosterCourse"+cap).value.trim()};
       });
       const data={name,school:document.getElementById("rosterSchool").value.trim(),className:document.getElementById("rosterClass").value.trim(),schedule};
-      if(editingRosterId){const i=studentRoster.findIndex(st=>st.id===editingRosterId); if(i>=0) studentRoster[i]={id:editingRosterId,...data};}
+      if(editingRosterId){const i=studentRoster.findIndex(st=>st.id===editingRosterId); if(i>=0){const old=studentRoster[i].name;studentRoster[i]={id:editingRosterId,subjects:studentRoster[i].subjects||'',...data};if(old!==name){studentGradeStore.forEach(x=>{if(x.studentName===old)x.studentName=name;});dutyRecords.forEach(x=>{if(x.name===old)x.name=name;});}}}
       else studentRoster.push({id:Date.now(),...data});
       resetStudentRosterForm(); renderStudentRoster(); saveAllDataToStorage(false);
     }
@@ -3418,7 +3418,7 @@
       const nn=prompt("修改學生姓名：",st.studentName);
       if(!nn||!nn.trim()||nn.trim()===st.studentName)return;
       if(studentGradeStore.some((x,i)=>i!==sIdx&&x.studentName===nn.trim())){alert("已有同名學生");return;}
-      st.studentName=nn.trim();
+      const old=st.studentName;st.studentName=nn.trim();studentRoster.forEach(x=>{if(x.name===old)x.name=nn.trim();});dutyRecords.forEach(x=>{if(x.name===old)x.name=nn.trim();});renderStudentRoster();
       recalculateAllRecords();renderTeacherGradeOverview();saveAllDataToStorage(false);
     }
     function editEnrolled(sIdx){
@@ -3428,7 +3428,7 @@
       const ans=prompt(st.studentName+" 補習科目（★=目前有補）\n"+list+"\n輸入編號，逗號分隔，例如 2,3,4：",cur.map(k=>subjectKeys.indexOf(k)+1).join(","));
       if(ans===null)return;
       const sel=ans.split(/[,，\s]+/).map(x=>subjectKeys[Number(x)-1]).filter(Boolean);
-      st.exams.forEach(e=>e.enrolled=sel.slice());
+      st.exams.forEach(e=>e.enrolled=sel.slice());const tok={chinese:'國',english:'英',math:'數',science:'自',civics:'公',history:'歷',geography:'地'};const r=studentRoster.find(x=>x.name===st.studentName);if(r){let tokens=(r.subjects||'').split(/[、,]/).filter(Boolean);tokens=tokens.filter(t=>sel.some(k=>t.startsWith(tok[k])));sel.forEach(k=>{if(!tokens.some(t=>t.startsWith(tok[k])))tokens.push(tok[k]);});r.subjects=tokens.join('、');renderStudentRoster();}
       recalculateAllRecords();renderTeacherGradeOverview();saveAllDataToStorage(false);
     }
     function deleteStudentAllRecords(sIdx) {
