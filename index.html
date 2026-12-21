@@ -2243,9 +2243,12 @@
 
       const target = dutyRecords.find(d => String(d.id) === String(id));
       if (!target || Number(target.remaining) <= 0) return;
-
+      if (window.__dutyLock && Date.now()-window.__dutyLock<3000) return;
       const today = new Date();
       const dateStr = `${today.getMonth() + 1}/${today.getDate()}`;
+      const dup=(target.logs||[]).some(l=>l===`${dateStr} 已銷 1 次：${work}`);
+      if(!confirm(target.name+" 銷次："+work+"（扣 1 次，剩 "+(Number(target.remaining)-1)+" 次）"+(dup?"\n⚠ 今天已銷過相同工作，確定再銷一次？":"")))return;
+      window.__dutyLock=Date.now();
       target.remaining = Number(target.remaining) - 1;
       target.logs.unshift(`${dateStr} 已銷 1 次：${work}`);
       try {
