@@ -3330,7 +3330,7 @@
               </div>
               <div style="display:flex; gap:6px;">
                 ${isTeacherMode ? `
-                  <button type="button" class="btn-danger-sm" onclick="deleteStudentAllRecords(${sIdx})">移除學生</button>
+                  <button type="button" class="btn-sm" onclick="event.preventDefault();renameStudent(${sIdx})">改名</button><button type="button" class="btn-sm" onclick="event.preventDefault();editEnrolled(${sIdx})">補習科目</button><button type="button" class="btn-danger-sm" onclick="deleteStudentAllRecords(${sIdx})">移除學生</button>
                 ` : ""}
               </div>
             </div>
@@ -3412,6 +3412,25 @@
       saveAllDataToStorage(false);
     }
 
+
+    function renameStudent(sIdx){
+      const st=studentGradeStore[sIdx];if(!st)return;
+      const nn=prompt("修改學生姓名：",st.studentName);
+      if(!nn||!nn.trim()||nn.trim()===st.studentName)return;
+      if(studentGradeStore.some((x,i)=>i!==sIdx&&x.studentName===nn.trim())){alert("已有同名學生");return;}
+      st.studentName=nn.trim();
+      recalculateAllRecords();renderTeacherGradeOverview();saveAllDataToStorage(false);
+    }
+    function editEnrolled(sIdx){
+      const st=studentGradeStore[sIdx];if(!st)return;
+      const cur=(st.exams[st.exams.length-1]||{}).enrolled||[];
+      const list=subjectKeys.map((k,i)=>(i+1)+"."+subjectNames[k]+(cur.includes(k)?"★":"")).join(" ");
+      const ans=prompt(st.studentName+" 補習科目（★=目前有補）\n"+list+"\n輸入編號，逗號分隔，例如 2,3,4：",cur.map(k=>subjectKeys.indexOf(k)+1).join(","));
+      if(ans===null)return;
+      const sel=ans.split(/[,，\s]+/).map(x=>subjectKeys[Number(x)-1]).filter(Boolean);
+      st.exams.forEach(e=>e.enrolled=sel.slice());
+      recalculateAllRecords();renderTeacherGradeOverview();saveAllDataToStorage(false);
+    }
     function deleteStudentAllRecords(sIdx) {
       const st = studentGradeStore[sIdx];
       if (!st) return;
