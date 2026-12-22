@@ -3254,11 +3254,11 @@
         grand += lastHist.net;
       }
       rows.sort((a,b) => b.net - a.net);
-      el.innerHTML = `<strong>💰 獎學金彙整（最新一次段考）</strong> <span style="font-size:12px;color:#b45309;">龍虎榜依目前已匯入成績暫算，全班到齊後定案</span> <button type="button" class="btn-pdf" onclick="exportScholarshipPDF()">📄 匯出成績＋獎學金 PDF</button>
+      el.innerHTML = `<details><summary style="cursor:pointer;list-style:none;"><strong>💰 獎學金彙整（最新一次段考）</strong> <span style="font-size:12px;color:#0369a1;">▶ 點開看 ${rows.length} 人明細（全班應發 $${grand}）</span></summary><div style="margin-top:6px;"><span style="font-size:12px;color:#b45309;">龍虎榜依目前已匯入成績暫算，全班到齊後定案</span> <button type="button" class="btn-pdf" onclick="exportScholarshipPDF()">📄 匯出成績＋獎學金 PDF</button>
         <div style="font-size:13px;margin-top:6px;">` +
         (rows.length ? rows.map(r => `<details style="padding:5px 0;border-bottom:1px solid #dcfce7;"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;"><span>${r.name}（${r.term}）</span><span>獎金 $${r.reward}${r.deduction ? `－扣 $${r.deduction}` : ""}${r.prevCarry ? `－上次欠扣 $${-r.prevCarry}` : ""}＝實領 <b>$${r.net}</b>${r.carry ? `（欠扣 $${-r.carry} 累積下次）` : ""}</span></summary><div style="font-size:12px;color:#555;">${r.details.length ? "核對明細：" + r.details.join("；") : "核對明細：無獎項"}</div><div style="font-size:12px;color:#0369a1;">歷次領獎：${r.history.map(h=>`${h.term.split(" ").pop()} 實領$${h.net}${h.carry?`（欠扣$${-h.carry}累積下次）`:""}`).join("｜")}（累計實領 $${r.history.reduce((a,h)=>a+h.net,0)}）</div></details>`).join("")
         : "尚無成績資料") +
-        `</div><div style="text-align:right;font-weight:700;margin-top:8px;">全班應發總額：$${grand}</div>`;
+        `</div><div style="text-align:right;font-weight:700;margin-top:8px;">全班應發總額：$${grand}</div></div></details>`;
     }
     function renderTeacherGradeOverview() {
       renderScholarshipSummary();
