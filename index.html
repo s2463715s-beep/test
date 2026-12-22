@@ -3133,7 +3133,7 @@
       box.innerHTML = `
         <strong style="font-size:15px;">${headline}</strong>
         <p style="font-size:12.5px; color:var(--muted); margin-top:3px;">
-          學生：<strong>${studentName}</strong>｜期別：<strong>${exam.term}</strong>（班排第 <strong>${exam.classRank}</strong> 名・校排第 <strong>${exam.schoolRank}</strong> 名）<br/>
+          學生：<strong>${studentName}</strong>｜期別：<strong>${exam.term}</strong>（班排 <strong>${Number(exam.classRank)>0?exam.classRank:"-"}</strong>・校排 <strong>${Number(exam.schoolRank)>0?exam.schoolRank:"-"}</strong>）<br/>
           比對基準：${prevExam ? `前次「${prevExam.term}」` : "無前次段考紀錄"}｜補習科目：<strong>${enrolled.map(k => subjectNames[k]).join("、")}</strong><br/>
           全科進退步核對：${deltaSummary}
         </p>
@@ -3208,25 +3208,38 @@
         });
       }
       const head = subjectKeys.map(k=>`<th>${subjectNames[k]}</th>`).join("");
-      const body = rows.map((r,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap;min-width:64px;">${r.name}<br><span style="font-size:11px;">${r.term.replace("115學年 ","").replace("第1學期","上學期").replace("第2學期","下學期")}</span></td>${subjectKeys.map(k=>{const cur=r.scores[k]??"-";const pv=r.prevScores?r.prevScores[k]:null;const d=pv!=null?cur-pv:null;const dt=d===null?"":`<br><span style="font-size:11px;color:${d>=0?"#16a34a":"#dc2626"};">上次${pv} ${d>=0?"+":""}${d}</span>`;return r.enrolled.includes(k)?`<td style="background:#fef3c7;font-weight:800;">★${cur}${dt}</td>`:`<td style="color:#999;">${cur}${dt}</td>`;}).join("")}<td>${r.total}</td><td>${r.classRank}</td><td>${r.schoolRank}</td><td style="text-align:left;font-size:12px;">${r.details.length ? "核對明細：" + r.details.join("；") : "核對明細：無獎項"}</td><td>$${r.reward}</td><td>$${r.deduction}</td><td>${r.prevCarry?`上次欠扣 $${-r.prevCarry}<br>`:""}<b>實領 $${r.net}</b>${r.carry?`<br><span style="color:#dc2626;">欠扣 $${-r.carry} 累積下次</span>`:""}</td></tr>`).join("");
-      const box=document.createElement("div");
-      box.innerHTML=`<div style="font-family:'Microsoft JhengHei',sans-serif;padding:24px;background:#fff;width:1100px;">
+      const rowHtml = rows.map((r,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap;min-width:64px;">${r.name}<br><span style="font-size:11px;">${r.term.replace("115學年 ","").replace("第1學期","上學期").replace("第2學期","下學期")}</span></td>${subjectKeys.map(k=>{const cur=r.scores[k]??"-";const pv=r.prevScores?r.prevScores[k]:null;const d=pv!=null?cur-pv:null;const dt=d===null?"":`<br><span style="font-size:11px;color:${d>=0?"#16a34a":"#dc2626"};">上次${pv} ${d>=0?"+":""}${d}</span>`;return r.enrolled.includes(k)?`<td style="background:#fef3c7;font-weight:800;">★${cur}${dt}</td>`:`<td style="color:#999;">${cur}${dt}</td>`;}).join("")}<td>${r.total}</td><td>${Number(r.classRank)>0?r.classRank:"-"}</td><td>${Number(r.schoolRank)>0?r.schoolRank:"-"}</td><td style="text-align:left;font-size:12px;">${r.details.length ? "核對明細：" + r.details.join("；") : "核對明細：無獎項"}</td><td>$${r.reward}</td><td>$${r.deduction}</td><td>${r.prevCarry?`上次欠扣 $${-r.prevCarry}<br>`:""}<b>實領 $${r.net}</b>${r.carry?`<br><span style="color:#dc2626;">欠扣 $${-r.carry} 累積下次</span>`:""}</td></tr>`);
+      // PDF_RANK_PAGINATION_FIX_20261222: 每頁 8 人、重複表頭，避免整張長圖切斷列；沒填班排校排顯示 -
+      const perPage = 8;
+      let pagesHtml = "";
+      for (let chunkStart = 0; chunkStart < Math.max(1, rowHtml.length); chunkStart += perPage) {
+        const body = rowHtml.slice(chunkStart, chunkStart + perPage).join("");
+        const isLast = chunkStart + perPage >= rowHtml.length;
+        pagesHtml += `<div style="font-family:'Microsoft JhengHei',sans-serif;padding:24px;background:#fff;width:1100px;">
         <h2 style="text-align:center;">文鼎國二班 ${onlyName?onlyName+" 歷年成績與獎學金":"成績單與獎學金彙整"}</h2>
-        <p>${rangeStart}～${rangeEnd}｜★黃底＝有補習科目｜匯出日期：${new Date().toLocaleDateString("zh-TW")}</p>
+        <p>${rangeStart}～${rangeEnd}｜★黃底＝有補習科目｜匯出日期：${new Date().toLocaleDateString("zh-TW")}${rowHtml.length ? `｜第 ${chunkStart + 1}–${Math.min(chunkStart + perPage, rowHtml.length)} 筆（共 ${rowHtml.length} 筆）` : ""}</p>
         <table style="width:100%;border-collapse:collapse;font-size:13px;"><style>th,td{border:1px solid #999;padding:6px;text-align:center;}th{background:#eef2ff;}</style>
         <tr><th>#</th><th>姓名</th>${head}<th>總分</th><th>班排</th><th>校排</th><th>獎金計算明細</th><th>獎金</th><th>扣款</th><th>實際可領</th></tr>${body}</table>
-        <div style="text-align:right;font-size:16px;font-weight:700;margin-top:12px;">${onlyName?"歷次實領累計":"全班應發總額"}：$${grand}</div></div>`;
-      box.style.cssText="position:fixed;left:-9999px;top:0;"; document.body.appendChild(box);
-      try{
-        const load=src=>new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
-        if(!window.html2canvas) await load("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
-        if(!window.jspdf) await load("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
-        const canvas=await html2canvas(box.firstChild,{scale:2});
-        const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
-        const img=canvas.toDataURL("image/jpeg",0.92), hmm=canvas.height*297/canvas.width;
-        let y=0; while(y<hmm){ if(y>0) pdf.addPage(); pdf.addImage(img,"JPEG",0,-y,297,hmm); y+=210; }
+        ${isLast ? `<div style="text-align:right;font-size:16px;font-weight:700;margin-top:12px;">${onlyName ? "歷次實領累計" : "全班應發總額"}：$${grand}</div>` : ""}</div>`;
+      }
+      const box = document.createElement("div");
+      box.innerHTML = pagesHtml;
+      box.style.cssText = "position:fixed;left:-9999px;top:0;"; document.body.appendChild(box);
+      try {
+        const load = src => new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+        if (!window.html2canvas) await load("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+        if (!window.jspdf) await load("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+        const pdf = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+        const kids = box.children;
+        for (let i = 0; i < kids.length; i++) {
+          const canvas = await html2canvas(kids[i], { scale: 2 });
+          if (i > 0) pdf.addPage();
+          const imgH = Math.min(210, canvas.height * 297 / canvas.width);
+          const imgW = imgH * canvas.width / canvas.height;
+          pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", (297 - imgW) / 2, 0, imgW, imgH);
+        }
         pdf.save("文鼎國二_成績獎學金彙整_"+new Date().toISOString().slice(0,10)+".pdf");
-      }catch(e){ alert("PDF 下載失敗："+e.message); }
+      } catch (e) { alert("PDF 下載失敗：" + e.message); }
       box.remove();
     }
     function togglePaid(key,checked){
@@ -3778,10 +3791,10 @@
         const sub=subjectKeys.map(()=>`<th>1</th><th>2</th><th>3</th>`).join("");
         const body=studentGradeStore.slice(chunkStart,chunkStart+25).map((stu,ci)=>{const i=chunkStart+ci;
           const ranks=terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex&&Number(ex.classRank)>0?ex.classRank:"-"}</td>`;}).join("")+terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex&&Number(ex.schoolRank)>0?ex.schoolRank:"-"}</td>`;}).join("");
-          const cells=subjectKeys.map(k=>terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex?ex.scores[k]:"-"}</td>`;}).join("")).join("");
+          const cells=subjectKeys.map(k=>terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex&&ex.scores[k]!=null&&ex.scores[k]!==""?ex.scores[k]:"-"}</td>`;}).join("")).join("");
           return `<tr><td>${i+1}</td><td>${stu.studentName}</td>${cells}${ranks}</tr>`;
         }).join("");
-        pagesHtml+=`<div style="page-break-after:always;padding:24px;"><h2 style="text-align:center;">文鼎國二班 全班成績單（${label}）</h2>
+        pagesHtml+=`<div style="page-break-after:always;padding:24px;"><h2 style="text-align:center;">文鼎國二班 全班成績單（${label}） 第${chunkStart+1}–${Math.min(chunkStart+25,studentGradeStore.length)}人（共${studentGradeStore.length}人）</h2>
         <table style="width:100%;border-collapse:collapse;font-size:12px;"><style>th,td{border:1px solid #999;padding:4px;text-align:center;}th{background:#eef2ff;}</style>
         <tr><th rowspan="2">#</th><th rowspan="2">姓名</th>${head}<th colspan="3">班排</th><th colspan="3">校排</th></tr><tr>${sub}<th>1</th><th>2</th><th>3</th><th>1</th><th>2</th><th>3</th></tr>${body}</table></div>`;
        }
