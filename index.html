@@ -1726,7 +1726,8 @@
       let count = 0;
       for (const r of dutyInboxRows) {
         const d = dutyRecords.find(x => x.name === r[1]);
-        if (d && Number(d.remaining) > 0) {
+        const logStr = `${new Date(r[0]).getMonth()+1}/${new Date(r[0]).getDate()} 已銷 1 次：${r[3]}`;
+        if (d && Number(d.remaining) > 0 && !(d.logs||[]).includes(logStr)) {
           d.remaining = Number(d.remaining) - 1;
           d.logs = d.logs || [];
           d.logs.unshift(`${new Date(r[0]).getMonth()+1}/${new Date(r[0]).getDate()} 已銷 1 次：${r[3]}`);
