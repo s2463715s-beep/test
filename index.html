@@ -1672,6 +1672,7 @@
         const res = await fetch(GRADE_INBOX_URL + "?t=" + Date.now());
         const rows = await res.json();
         const imported = JSON.parse(localStorage.getItem("importedInbox")||"[]");
+        let merged=false; rows.forEach(r=>{if(!r[7])return;const stu=studentGradeStore.find(x=>x.studentName===r[1]);const ex=stu&&stu.exams.find(e=>e.term===r[2]);if(ex&&!ex.proofUrl){ex.proofUrl=r[7];merged=true;}}); if(merged){renderTeacherGradeOverview();saveAllDataToStorage(false);}
         const real = rows.filter(r => r[1] && r[1] !== "系統測試" && r[2] !== "值日生銷次" && !String(r[2]).includes("遊戲排行榜") && !imported.includes(r[0]+"|"+r[1])); gradeInboxRows = real;
         el.innerHTML = real.length ? real.slice().reverse().map(r =>
           `<div style="padding:6px 0;border-bottom:1px solid #eee;">${new Date(r[0]).toLocaleString("zh-TW")}｜<b>${r[1]}</b>｜${r[2]}｜總分 ${r[4]}｜${r[5]}${r[7] ? `｜<a href="${r[7]}" target="_blank">📷 成績證明</a>` : ""}</div>`).join("")
@@ -1690,7 +1691,7 @@
           if (!stu) { stu = {studentName:name, consentPublic:false, exams:[]}; studentGradeStore.push(stu); }
           const enr = (String(r[6]||"").split("|補習:")[1]||"").split(",").filter(Boolean);
           const rec = {id:`ex-${Date.now()}-${count}`, term, enrolled: enr.length?enr:[], scores,
-            classRank: m?Number(m[1]):0, schoolRank: m?Number(m[2]):0, proofs:[]};
+            classRank: m?Number(m[1]):0, schoolRank: m?Number(m[2]):0, proofs:[], proofUrl:r[7]||""};
           const idx = stu.exams.findIndex(e => e.term === term);
           if (idx !== -1) stu.exams[idx] = rec; else stu.exams.push(rec);
           count++;
@@ -3296,7 +3297,7 @@
               ${subjCells}
               <td>${avgAll}</td>
               <td>班${ex.classRank}/校${ex.schoolRank}</td>
-              <td>${proofCount > 0 ? `${proofCount}張` : "-"}</td>
+              <td>${ex.proofUrl ? `<a href="${ex.proofUrl}" target="_blank" rel="noopener">📷 查看</a>` : (proofCount > 0 ? `${proofCount}張` : "-")}</td>
               <td class="${setl.netAmount < 0 ? "delta-neg" : "delta-pos"}">${netText}</td>
               <td>
                 ${isTeacherMode ? `
