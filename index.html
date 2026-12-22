@@ -3776,7 +3776,7 @@
         const head=subjectKeys.map(k=>`<th colspan="3">${subjectNames[k]}</th>`).join("");
         const sub=subjectKeys.map(()=>`<th>1</th><th>2</th><th>3</th>`).join("");
         const body=studentGradeStore.map((stu,i)=>{
-          const ranks=terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex?ex.classRank:"-"}</td>`;}).join("")+terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex?ex.schoolRank:"-"}</td>`;}).join("");
+          const ranks=terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex&&Number(ex.classRank)>0?ex.classRank:"-"}</td>`;}).join("")+terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex&&Number(ex.schoolRank)>0?ex.schoolRank:"-"}</td>`;}).join("");
           const cells=subjectKeys.map(k=>terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex?ex.scores[k]:"-"}</td>`;}).join("")).join("");
           return `<tr><td>${i+1}</td><td>${stu.studentName}</td>${cells}${ranks}</tr>`;
         }).join("");
