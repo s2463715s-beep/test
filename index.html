@@ -1633,6 +1633,7 @@
           if (Array.isArray(data.studentGradeStore)) studentGradeStore = data.studentGradeStore;
           if (Array.isArray(data.studentRoster) && data.studentRoster.length) studentRoster = data.studentRoster;
           if (data.dinnerData) dinnerData = data.dinnerData;
+          if (Array.isArray(data.confirmedDutyInbox)) confirmedDutyInbox = [...new Set([...confirmedDutyInbox, ...data.confirmedDutyInbox])];
           renderHomeConfig(); renderScheduleList(); renderDutyList(); renderClassRules(); renderStudentRoster(); renderScholarshipPolicy();
           const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已從 GitHub 同步";
         }
@@ -1708,14 +1709,20 @@
     }
 
     let dutyInboxRows = [];
+    let confirmedDutyInbox = [];
+    const FIXED_DUTY_WORKS = ["倒垃圾", "倒回收", "倒廚餘", "3F掃地", "3F拖地", "樓梯", "廁所"];
+    function getSeenDuty() {
+      try { return [...new Set([...confirmedDutyInbox, ...JSON.parse(localStorage.getItem("confirmedDutyInbox")||"[]")])]; }
+      catch(e) { return [...confirmedDutyInbox]; }
+    }
     async function loadDutyInbox() {
       const el = document.getElementById("dutyInboxList");
       if (!el) return;
       try {
         const res = await fetch(GRADE_INBOX_URL + "?t=" + Date.now());
         const rows = await res.json();
-        const seenDuty = JSON.parse(localStorage.getItem("confirmedDutyInbox")||"[]");
-        dutyInboxRows = rows.filter(r => r[2] === "值日生銷次" && !seenDuty.includes(r[0]+"|"+r[1]+"|"+r[3]));
+        const seenDuty = getSeenDuty();
+        dutyInboxRows = rows.filter(r => r[2] === "值日生銷次" && FIXED_DUTY_WORKS.includes(r[3]) && !seenDuty.includes(r[0]+"|"+r[1]+"|"+r[3]));
         el.innerHTML = dutyInboxRows.length ? dutyInboxRows.slice().reverse().map(r =>
           `<div style="padding:5px 0;border-bottom:1px solid #eee;">${new Date(r[0]).toLocaleString("zh-TW")}｜<b>${r[1]}</b>｜${r[3]}</div>`).join("")
           : "目前沒有學生銷次待確認";
@@ -1725,6 +1732,7 @@
       if (!dutyInboxRows.length) await loadDutyInbox();
       let count = 0;
       for (const r of dutyInboxRows) {
+        if (!FIXED_DUTY_WORKS.includes(r[3])) continue;
         const d = dutyRecords.find(x => x.name === r[1]);
         const logStr = `${new Date(r[0]).getMonth()+1}/${new Date(r[0]).getDate()} 已銷 1 次：${r[3]}`;
         if (d && Number(d.remaining) > 0 && !(d.logs||[]).includes(logStr)) {
@@ -1734,9 +1742,10 @@
           count++;
         }
       }
-      const seenDuty = JSON.parse(localStorage.getItem("confirmedDutyInbox")||"[]");
+      const seenDuty = getSeenDuty();
       dutyInboxRows.forEach(r=>seenDuty.push(r[0]+"|"+r[1]+"|"+r[3]));
-      localStorage.setItem("confirmedDutyInbox", JSON.stringify(seenDuty));
+      confirmedDutyInbox = [...new Set(seenDuty)];
+      localStorage.setItem("confirmedDutyInbox", JSON.stringify(confirmedDutyInbox));
       dutyInboxRows = [];
       document.getElementById("dutyInboxList").innerHTML = "目前沒有學生銷次待確認";
       renderDutyList();
@@ -1815,6 +1824,7 @@
         studentGradeStore,
         studentRoster,
         dinnerData,
+        confirmedDutyInbox: getSeenDuty(),
         storageQuotaMB
       };
       try {
@@ -1854,6 +1864,7 @@
         if (Array.isArray(data.studentGradeStore)) studentGradeStore = data.studentGradeStore;
         if (Array.isArray(data.studentRoster) && data.studentRoster.length) studentRoster = data.studentRoster;
         if (data.dinnerData) dinnerData = data.dinnerData;
+        if (Array.isArray(data.confirmedDutyInbox)) confirmedDutyInbox = [...new Set([...confirmedDutyInbox, ...data.confirmedDutyInbox])];
         if (data.storageQuotaMB) storageQuotaMB = Number(data.storageQuotaMB) || 200;
         if (data.savedAt) {
           document.getElementById("saveStatusSub").textContent = `已載入存檔（${data.savedAt.slice(-8)}）`;
