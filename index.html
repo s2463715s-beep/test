@@ -1393,6 +1393,22 @@
     </div>
   </div>
 
+    <section id="tab-tutor" class="tab-panel">
+      <div class="section-title">🙋 輔導系統</div>
+      <div class="card">
+        <p>考完訂正後，點你的名字，再點還不懂的題號送出。老師依序叫號，等待時先練變式題。</p>
+        <div id="tutorNames"></div>
+        <div id="tutorQs" style="margin-top:10px;"></div>
+        <button type="button" class="btn-primary" onclick="submitTutor()" style="margin-top:10px;">送出排隊</button>
+        <div id="tutorMsg" style="margin-top:8px;color:#0369a1;"></div>
+      </div>
+      <div class="card">
+        <strong>排隊名單（老師看）</strong>
+        <div id="tutorQueue"></div>
+        <button type="button" class="btn-sm" onclick="nextTutor()">叫下一位</button>
+        <button type="button" class="btn-sm" onclick="clearTutor()">清空</button>
+      </div>
+    </section>
   <nav class="bottom-nav">
     <button type="button" class="nav-btn active" data-tab="home" onclick="switchTab('home')">
       <span class="ico">🏠</span>首頁
@@ -1414,6 +1430,9 @@
     </button>
     <button type="button" class="nav-btn" data-tab="game" onclick="switchTab('game')">
       <span class="ico">🎮</span>遊戲
+    </button>
+    <button type="button" class="nav-btn" data-tab="tutor" onclick="switchTab('tutor');renderTutor()">
+      <span class="ico">🙋</span>輔導系統
     </button>
     
     
@@ -4130,6 +4149,25 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
       if(amt<=0){alert("請輸入餐價");return;}
       dinnerData.price=amt; renderDinner(); saveAllDataToStorage(false);
     }
+    let tutorSelName="", tutorSelQs=new Set();
+    function renderTutor(){
+      const names=(typeof studentRoster!=="undefined"&&studentRoster.length)?studentRoster.map(s=>s.name):[];
+      document.getElementById("tutorNames").innerHTML=names.length?names.map(n=>`<button type="button" class="btn-sm" style="${n===tutorSelName?'background:#2563eb;color:#fff;':''}" onclick="tutorSelName='${n}';renderTutor()">${n}</button>`).join(" "):"尚無名單，請導師先建名單";
+      document.getElementById("tutorQs").innerHTML=Array.from({length:20},(_,i)=>i+1).map(q=>`<button type="button" class="btn-sm" style="${tutorSelQs.has(q)?'background:#dc2626;color:#fff;':''}" onclick="tutorSelQs.has(${q})?tutorSelQs.delete(${q}):tutorSelQs.add(${q});renderTutor()">第${q}題</button>`).join(" ");
+      const queue=JSON.parse(localStorage.getItem("tutorQueue")||"[]");
+      document.getElementById("tutorQueue").innerHTML=queue.length?queue.map((x,i)=>`<div>${i+1}. ${x.name}：第${x.qs.join("、")}題</div>`).join(""):"目前沒人排隊";
+    }
+    function submitTutor(){
+      if(!tutorSelName){alert("先點你的名字");return;}
+      if(!tutorSelQs.size){alert("點還不懂的題號");return;}
+      const queue=JSON.parse(localStorage.getItem("tutorQueue")||"[]");
+      queue.push({name:tutorSelName,qs:[...tutorSelQs].sort((a,b)=>a-b),time:Date.now()});
+      localStorage.setItem("tutorQueue",JSON.stringify(queue));
+      document.getElementById("tutorMsg").textContent=tutorSelName+" 已排隊第 "+queue.length+" 位，等待時先練變式題";
+      tutorSelQs.clear(); renderTutor();
+    }
+    function nextTutor(){const q=JSON.parse(localStorage.getItem("tutorQueue")||"[]");const n=q.shift();localStorage.setItem("tutorQueue",JSON.stringify(q));alert(n?("請 "+n.name+" 過來：第"+n.qs.join("、")+"題"):"沒人排隊");renderTutor();}
+    function clearTutor(){localStorage.removeItem("tutorQueue");renderTutor();}
   </script>
 </body>
 </html>
