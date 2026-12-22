@@ -2248,7 +2248,8 @@
       const today = new Date();
       const dateStr = `${today.getMonth() + 1}/${today.getDate()}`;
       const dup=(target.logs||[]).some(l=>l===`${dateStr} 已銷 1 次：${work}`);
-      if(!confirm(target.name+" 銷次："+work+"（扣 1 次，剩 "+(Number(target.remaining)-1)+" 次）"+(dup?"\n⚠ 今天已銷過相同工作，確定再銷一次？":"")))return;
+      if(dup){alert("⚠ "+target.name+" 今天已銷過「"+work+"」，同一天相同工作只能銷一次");return;}
+      if(!confirm(target.name+" 銷次："+work+"（扣 1 次，剩 "+(Number(target.remaining)-1)+" 次）"))return;
       window.__dutyLock=Date.now();
       target.remaining = Number(target.remaining) - 1;
       target.logs.unshift(`${dateStr} 已銷 1 次：${work}`);
