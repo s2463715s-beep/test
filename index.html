@@ -3315,7 +3315,7 @@
               <td><strong>${ex.term}</strong></td>
               ${subjCells}
               <td>${avgAll}</td>
-              <td>班${ex.classRank}/校${ex.schoolRank}</td>
+              <td>${(Number(ex.classRank)>0||Number(ex.schoolRank)>0)?`班${Number(ex.classRank)>0?ex.classRank:"-"}/校${Number(ex.schoolRank)>0?ex.schoolRank:"-"}`:"-"}</td>
               <td>${ex.proofUrl ? `<a href="${ex.proofUrl}" target="_blank" rel="noopener">📷 查看</a>` : (proofCount > 0 ? `${proofCount}張` : "-")}</td>
               <td class="${setl.netAmount < 0 ? "delta-neg" : "delta-pos"}">${netText}</td>
               <td>
@@ -3735,7 +3735,7 @@
             st.studentName,
             ...subjectKeys.map(k => ex.scores[k] !== undefined && ex.scores[k] !== null ? String(ex.scores[k]) : "-"),
             avg,
-            `班${ex.classRank} / 校${ex.schoolRank}`
+            (Number(ex.classRank)>0||Number(ex.schoolRank)>0)?`班${Number(ex.classRank)>0?ex.classRank:"-"} / 校${Number(ex.schoolRank)>0?ex.schoolRank:"-"}`:"-"
           ]);
         });
 
@@ -3815,7 +3815,7 @@
                 studentObj.studentName,
                 ...subjectKeys.map(k => String(ex.scores[k])),
                 avg,
-                `班${ex.classRank} / 校${ex.schoolRank}`
+                (Number(ex.classRank)>0||Number(ex.schoolRank)>0)?`班${Number(ex.classRank)>0?ex.classRank:"-"} / 校${Number(ex.schoolRank)>0?ex.schoolRank:"-"}`:"-"
               ]]
             };
           })
