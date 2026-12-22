@@ -1403,6 +1403,12 @@
         <div id="tutorMsg" style="margin-top:8px;color:#0369a1;"></div>
       </div>
       <div class="card">
+        <strong>🤖 Muse 反問引導（點題開始）</strong>
+        <div id="guideBtns" style="margin:8px 0;"></div>
+        <div id="guideBox" style="background:#f0f9ff;border-radius:8px;padding:12px;min-height:60px;">選一題，我一步步問你，不直接給答案。</div>
+        <button type="button" class="btn-primary" id="guideNext" onclick="guideStep()" style="margin-top:8px;display:none;">我想好了，下一步</button>
+      </div>
+      <div class="card">
         <strong>排隊名單（老師看）</strong>
         <div id="tutorQueue"></div>
         <button type="button" class="btn-sm" onclick="nextTutor()">叫下一位</button>
@@ -4168,6 +4174,17 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
     }
     function nextTutor(){const q=JSON.parse(localStorage.getItem("tutorQueue")||"[]");const n=q.shift();localStorage.setItem("tutorQueue",JSON.stringify(q));alert(n?("請 "+n.name+" 過來：第"+n.qs.join("、")+"題"):"沒人排隊");renderTutor();}
     function clearTutor(){localStorage.removeItem("tutorQueue");renderTutor();}
+    const tutorGuides={
+      1:["第1題：AC⊥BD，AB=5，CD=8，求 AD²+BC²。先看圖，交點 O 把圖分成幾塊？","每一塊都是直角三角形嗎？AB² 是哪兩段的平方和？","CD² 又是哪兩段？那 AD²+BC² 跟 AB²+CD² 有什麼關係？","所以 AD²+BC² = 5²+8² = 89。你自己再算一次確認。"],
+      2:["第2題：P 在正方形對角線 AC 上，AP=3，CP=7，求 BP。先想：AC 多長？","正方形邊長怎麼求？對角線 10，邊長平方是多少？","把 B 點座標設出來，或作垂線，BP² 可以怎麼列？","算出來 BP = √29。檢查你的列式哪一步用到 AP=3。"],
+      3:["第3題：√(11106-33²-9×969)。先別硬算，33² 是多少？9×969 呢？","11106 減掉那兩個數，剩下多少？","剩下的數是不是某個整數的平方？想想 90²=8100。","√8100 = 90。"],
+      4:["第4題：x=1-√2，求 √((x+1/x)²-4)+√((x-1/x)²+4)。先算 1/x 是多少？","x+1/x 和 x-1/x 分別化簡成什麼？","根號裡面分別變成什麼？注意正負。","最後相加 = 2√2。把化簡過程寫一次。"]
+    };
+    let guideQ=0, guideI=0;
+    function renderGuides(){document.getElementById("guideBtns").innerHTML=Object.keys(tutorGuides).map(q=>`<button type="button" class="btn-sm" onclick="startGuide(${q})">第${q}題</button>`).join(" ");}
+    function startGuide(q){guideQ=q;guideI=0;document.getElementById("guideBox").textContent=tutorGuides[q][0];document.getElementById("guideNext").style.display="inline-block";}
+    function guideStep(){guideI++;const steps=tutorGuides[guideQ];if(guideI<steps.length){document.getElementById("guideBox").textContent=steps[guideI];}else{document.getElementById("guideBox").textContent="完成！還不懂就排隊找老師，或選下一題。";document.getElementById("guideNext").style.display="none";}}
+    const _renderTutor=renderTutor; renderTutor=function(){_renderTutor();renderGuides();};
   </script>
 </body>
 </html>
