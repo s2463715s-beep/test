@@ -1714,7 +1714,8 @@
       try {
         const res = await fetch(GRADE_INBOX_URL + "?t=" + Date.now());
         const rows = await res.json();
-        dutyInboxRows = rows.filter(r => r[2] === "值日生銷次");
+        const seenDuty = JSON.parse(localStorage.getItem("confirmedDutyInbox")||"[]");
+        dutyInboxRows = rows.filter(r => r[2] === "值日生銷次" && !seenDuty.includes(r[0]+"|"+r[1]+"|"+r[3]));
         el.innerHTML = dutyInboxRows.length ? dutyInboxRows.slice().reverse().map(r =>
           `<div style="padding:5px 0;border-bottom:1px solid #eee;">${new Date(r[0]).toLocaleString("zh-TW")}｜<b>${r[1]}</b>｜${r[3]}</div>`).join("")
           : "目前沒有學生銷次待確認";
@@ -1732,6 +1733,11 @@
           count++;
         }
       }
+      const seenDuty = JSON.parse(localStorage.getItem("confirmedDutyInbox")||"[]");
+      dutyInboxRows.forEach(r=>seenDuty.push(r[0]+"|"+r[1]+"|"+r[3]));
+      localStorage.setItem("confirmedDutyInbox", JSON.stringify(seenDuty));
+      dutyInboxRows = [];
+      document.getElementById("dutyInboxList").innerHTML = "目前沒有學生銷次待確認";
       renderDutyList();
       saveAllDataToStorage(false);
       alert(`已確認 ${count} 筆銷次並同步`);
