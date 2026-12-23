@@ -1635,6 +1635,13 @@
     let localEdited = false;
     let pendingCloudSave = false; // 雲端寫入進行中，期間不被自動同步舊資料覆蓋
     let localSavedAtTs = 0;
+
+    // 未儲存編輯保護：使用者動過的欄位，自動同步重畫後還原
+    const dirtyFieldIds = new Set();
+    document.addEventListener("input", e=>{ if(e.target && e.target.id) dirtyFieldIds.add(e.target.id); });
+    document.addEventListener("change", e=>{ if(e.target && e.target.id) dirtyFieldIds.add(e.target.id); });
+    function snapshotDirtyFields(){ const snap={}; dirtyFieldIds.forEach(id=>{ const el=document.getElementById(id); if(el) snap[id]={value:el.value,checked:el.checked}; }); return snap; }
+    function restoreDirtyFields(snap){ Object.entries(snap).forEach(([id,v])=>{ const el=document.getElementById(id); if(el){ if(el.type==="checkbox"||el.type==="radio") el.checked=v.checked; else el.value=v.value; } }); }
     async function loadFromGitHub() {
       try {
         const tk = localStorage.getItem("ghSyncToken");
@@ -1663,7 +1670,9 @@
           if (Array.isArray(data.studentRoster) && data.studentRoster.length) studentRoster = data.studentRoster;
           if (data.dinnerData) dinnerData = data.dinnerData;
           if (Array.isArray(data.confirmedDutyInbox)) confirmedDutyInbox = [...new Set([...confirmedDutyInbox, ...data.confirmedDutyInbox])];
+          const dirtySnap=snapshotDirtyFields(); const __scrollY=window.scrollY;
           renderHomeConfig(); renderScheduleList(); renderDutyList(); renderClassRules(); renderStudentRoster(); renderScholarshipPolicy(); recalculateAllRecords(); renderTeacherGradeOverview();
+          restoreDirtyFields(dirtySnap); if(Math.abs(window.scrollY-__scrollY)>2) window.scrollTo(0,__scrollY);
           const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已從 GitHub 同步";
         }
       } catch(e) { console.warn("GitHub 同步讀取失敗", e); }
@@ -2009,6 +2018,17 @@
     // 學生名單（導師模式）
     const ROSTER_DAYS = [["mon","週一"],["tue","週二"],["wed","週三"],["thu","週四"],["fri","週五"],["sat","週六"]];
     function escHtml(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+    // 展開狀態保留：自動同步重畫後還原已展開的 details 與捲動位置
+    const openDetailsKeys = new Set();
+    document.addEventListener("toggle", e=>{
+      const d=e.target;
+      if(d && d.tagName==="DETAILS" && d.dataset && d.dataset.openKey){
+        if(d.open) openDetailsKeys.add(d.dataset.openKey); else openDetailsKeys.delete(d.dataset.openKey);
+      }
+    }, true);
+    function openAttr(key){ return ` data-open-key="${escHtml(key)}"${openDetailsKeys.has(key)?" open":""}`; }
+    function preserveScroll(fn){ const y=window.scrollY; fn(); if(Math.abs(window.scrollY-y)>2) window.scrollTo(0,y); }
+
     function renderStudentRoster(){
       const box=document.getElementById("studentRosterList"); if(!box) return;
       const q=(document.getElementById("rosterSearch").value||"").trim();
@@ -2019,7 +2039,7 @@
         const head=ROSTER_DAYS.map(([,label])=>`<th style="padding:6px;border:1px solid var(--border);">${label}</th>`).join("");
         const timeRow=ROSTER_DAYS.map(([k])=>`<td style="padding:6px;border:1px solid var(--border);">${cell(k,"time")}</td>`).join("");
         const courseRow=ROSTER_DAYS.map(([k])=>`<td style="padding:6px;border:1px solid var(--border);">${cell(k,"course")}</td>`).join("");
-        return `<details style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;">
+        return `<details${openAttr("roster:"+st.id+":"+st.name)} style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;">
           <summary style="cursor:pointer;list-style:none;"><strong>${st.id}. ${escHtml(st.name)}</strong> <span style="color:var(--muted);font-size:12.5px;">${escHtml(st.school)} ${escHtml(st.className||st.classSeat||"")}</span>
           ${st.subjects?`<span style="font-size:13px;margin-left:8px;">${escHtml(st.subjects)}</span>`:""}</summary>
           <div style="overflow-x:auto;"><table style="width:100%;min-width:640px;border-collapse:collapse;margin-top:8px;font-size:13px;text-align:center;">
@@ -3366,9 +3386,9 @@
         grand += lastHist.net;
       }
       rows.sort((a,b) => b.net - a.net);
-      el.innerHTML = `<details><summary style="cursor:pointer;list-style:none;"><strong>💰 獎學金彙整（最新一次段考）</strong> <span style="font-size:12px;color:#0369a1;">▶ 點開看 ${rows.length} 人明細（全班應發 $${grand}）</span></summary><div style="margin-top:6px;"><span style="font-size:12px;color:#b45309;">龍虎榜依目前已匯入成績暫算，全班到齊後定案</span> <button type="button" class="btn-pdf" onclick="exportScholarshipPDF()">📄 匯出成績＋獎學金 PDF</button>
+      el.innerHTML = `<details${openAttr("scholarship")}><summary style="cursor:pointer;list-style:none;"><strong>💰 獎學金彙整（最新一次段考）</strong> <span style="font-size:12px;color:#0369a1;">▶ 點開看 ${rows.length} 人明細（全班應發 $${grand}）</span></summary><div style="margin-top:6px;"><span style="font-size:12px;color:#b45309;">龍虎榜依目前已匯入成績暫算，全班到齊後定案</span> <button type="button" class="btn-pdf" onclick="exportScholarshipPDF()">📄 匯出成績＋獎學金 PDF</button>
         <div style="font-size:13px;margin-top:6px;">` +
-        (rows.length ? rows.map(r => `<details style="padding:5px 0;border-bottom:1px solid #dcfce7;"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;"><span>${r.name}（${r.term}）</span><span>獎金 $${r.reward}${r.deduction ? `－扣 $${r.deduction}` : ""}${r.prevCarry ? `－上次欠扣 $${-r.prevCarry}` : ""}＝實領 <b>$${r.net}</b>${r.carry ? `（欠扣 $${-r.carry} 累積下次）` : ""}</span></summary><div style="font-size:12px;color:#555;">${r.details.length ? "核對明細：" + r.details.join("；") : "核對明細：無獎項"}</div><div style="font-size:12px;color:#0369a1;">歷次領獎：${r.history.map(h=>`${h.term.split(" ").pop()} 實領$${h.net}${h.carry?`（欠扣$${-h.carry}累積下次）`:""}`).join("｜")}（累計實領 $${r.history.reduce((a,h)=>a+h.net,0)}）</div></details>`).join("")
+        (rows.length ? rows.map(r => `<details${openAttr("scholarship:"+r.name)} style="padding:5px 0;border-bottom:1px solid #dcfce7;"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;"><span>${r.name}（${r.term}）</span><span>獎金 $${r.reward}${r.deduction ? `－扣 $${r.deduction}` : ""}${r.prevCarry ? `－上次欠扣 $${-r.prevCarry}` : ""}＝實領 <b>$${r.net}</b>${r.carry ? `（欠扣 $${-r.carry} 累積下次）` : ""}</span></summary><div style="font-size:12px;color:#555;">${r.details.length ? "核對明細：" + r.details.join("；") : "核對明細：無獎項"}</div><div style="font-size:12px;color:#0369a1;">歷次領獎：${r.history.map(h=>`${h.term.split(" ").pop()} 實領$${h.net}${h.carry?`（欠扣$${-h.carry}累積下次）`:""}`).join("｜")}（累計實領 $${r.history.reduce((a,h)=>a+h.net,0)}）</div></details>`).join("")
         : "尚無成績資料") +
         `</div><div style="text-align:right;font-weight:700;margin-top:8px;">全班應發總額：$${grand}</div></div></details>`;
     }
@@ -3452,7 +3472,7 @@
         ).join("");
 
         return `
-          <details class="student-record-card"><summary style="cursor:pointer;list-style:none;">
+          <details class="student-record-card"${openAttr("grade:"+st.studentName)}><summary style="cursor:pointer;list-style:none;">
             <div class="student-record-head">
               <div>
                 <strong style="font-size:14.5px;">${st.studentName}</strong>
