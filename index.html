@@ -3807,16 +3807,20 @@
 
     async function downloadClassReportCardPdf() {
       if (!isTeacherMode) { alert("僅導師模式可下載全班成績 PDF。"); return; }
-      const semesters=[["上學期","上學期"],["下學期","下學期"]];
+      // 期別命名有「第1/2學期」與「上/下學期」兩種寫法，兩種都認；只輸出有成績的學期
+      const semestersAll=[["上學期",["第1學期","上學期"]],["下學期",["第2學期","下學期"]]];
+      const semesters=semestersAll.filter(([,keys])=>studentGradeStore.some(stu=>(stu.exams||[]).some(e=>keys.some(k=>String(e.term||"").includes(k)))));
+      if(!semesters.length) semesters.push(...semestersAll);
       let pagesHtml="";
       for(const [label,key] of semesters){
        for(let chunkStart=0; chunkStart<Math.max(1,studentGradeStore.length); chunkStart+=25){
-        const terms=[1,2,3].map(n=>`115學年 ${key} 第${n}次段考`);
+        const terms=[1,2,3].map(n=>key.map(k=>`115學年 ${k} 第${n}次段考`));
+        const findEx=(stu,tk)=>(stu.exams||[]).find(e=>tk.includes(e.term));
         const head=subjectKeys.map(k=>`<th colspan="3">${subjectNames[k]}</th>`).join("");
         const sub=subjectKeys.map(()=>`<th>1</th><th>2</th><th>3</th>`).join("");
         const body=studentGradeStore.slice(chunkStart,chunkStart+25).map((stu,ci)=>{const i=chunkStart+ci;
-          const ranks=terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex&&Number(ex.classRank)>0?ex.classRank:"-"}</td>`;}).join("")+terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex&&Number(ex.schoolRank)>0?ex.schoolRank:"-"}</td>`;}).join("");
-          const cells=subjectKeys.map(k=>terms.map(t=>{const ex=(stu.exams||[]).find(e=>e.term===t);return `<td>${ex&&ex.scores[k]!=null&&ex.scores[k]!==""?ex.scores[k]:"-"}</td>`;}).join("")).join("");
+          const ranks=terms.map(t=>{const ex=findEx(stu,t);return `<td>${ex&&Number(ex.classRank)>0?ex.classRank:"-"}</td>`;}).join("")+terms.map(t=>{const ex=findEx(stu,t);return `<td>${ex&&Number(ex.schoolRank)>0?ex.schoolRank:"-"}</td>`;}).join("");
+          const cells=subjectKeys.map(k=>terms.map(t=>{const ex=findEx(stu,t);return `<td>${ex&&ex.scores[k]!=null&&ex.scores[k]!==""?ex.scores[k]:"-"}</td>`;}).join("")).join("");
           return `<tr><td>${i+1}</td><td>${stu.studentName}</td>${cells}${ranks}</tr>`;
         }).join("");
         pagesHtml+=`<div style="page-break-after:always;padding:24px;"><h2 style="text-align:center;">文鼎國二班 全班成績單（${label}） 第${chunkStart+1}–${Math.min(chunkStart+25,studentGradeStore.length)}人（共${studentGradeStore.length}人）</h2>
