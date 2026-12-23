@@ -1167,7 +1167,7 @@
         <div class="score-grid" id="scoreInputs"></div>
 
         <div class="rank-box">
-          <div style="font-size:13px; font-weight:700; margin-bottom:8px;">📊 段考排名（必填）</div>
+          <div style="font-size:13px; font-weight:700; margin-bottom:8px;">📊 段考排名（可留空，沒填顯示「-」）</div>
           <div class="form-row-2">
             <div class="form-group" style="margin-bottom:0;">
               <label for="classRank">班級排名</label>
@@ -1633,6 +1633,8 @@
     const GRADE_INBOX_URL = "https://script.google.com/macros/s/AKfycbz9wsI1tzvf2Hog3Cur1MTcrvAyocxbw3GWscWZOkWt9wSN0-3C7trb89tawHO6CZuRwA/exec";
     let ghDataSha = null;
     let localEdited = false;
+    let pendingCloudSave = false; // 雲端寫入進行中，期間不被自動同步舊資料覆蓋
+    let localSavedAtTs = 0;
     async function loadFromGitHub() {
       try {
         const tk = localStorage.getItem("ghSyncToken");
@@ -1648,7 +1650,9 @@
           if (!res.ok) return;
           data = await res.json();
         }
-        if (data && Object.keys(data).length && !localEdited) {
+        const cloudTs = Number(data && data.savedAtTs) || 0;
+        if (data && Object.keys(data).length && !pendingCloudSave && (!localEdited || cloudTs > localSavedAtTs)) {
+          localEdited = false; if (cloudTs) localSavedAtTs = cloudTs;
           if (data.homeConfig) homeConfig = {...homeConfig, ...data.homeConfig};
           if (Array.isArray(data.scheduleData)) scheduleData = data.scheduleData;
           if (Array.isArray(data.dutyRecords)) dutyRecords = data.dutyRecords.map(d => ({...d, remaining: Number(d.remaining) || 0, logs: Array.isArray(d.logs) ? d.logs : []}));
@@ -1659,7 +1663,7 @@
           if (Array.isArray(data.studentRoster) && data.studentRoster.length) studentRoster = data.studentRoster;
           if (data.dinnerData) dinnerData = data.dinnerData;
           if (Array.isArray(data.confirmedDutyInbox)) confirmedDutyInbox = [...new Set([...confirmedDutyInbox, ...data.confirmedDutyInbox])];
-          renderHomeConfig(); renderScheduleList(); renderDutyList(); renderClassRules(); renderStudentRoster(); renderScholarshipPolicy();
+          renderHomeConfig(); renderScheduleList(); renderDutyList(); renderClassRules(); renderStudentRoster(); renderScholarshipPolicy(); recalculateAllRecords(); renderTeacherGradeOverview();
           const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已從 GitHub 同步";
         }
       } catch(e) { console.warn("GitHub 同步讀取失敗", e); }
@@ -1667,29 +1671,41 @@
     let ghSaveTimer = null;
     function saveToGitHub(payload) {
       const token = localStorage.getItem("ghSyncToken");
-      if (!token || !isTeacherMode) return;
+      if (!token || !isTeacherMode) return Promise.resolve(false);
+      pendingCloudSave = true;
       clearTimeout(ghSaveTimer);
-      ghSaveTimer = setTimeout(async () => {
-        try {
-          if (!ghDataSha) {
-            const cur = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json`, {headers:{Accept:"application/vnd.github+json"}});
+      return new Promise(resolve => {
+        ghSaveTimer = setTimeout(async () => {
+          try {
+            // 寫入前先確認雲端版本，避免用舊 sha/舊資料整份覆蓋別台裝置的新修改
+            const cur = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json?t=${Date.now()}`, {headers:{Accept:"application/vnd.github+json", Authorization:"Bearer "+token}, cache:"no-store"});
             if (cur.ok) ghDataSha = (await cur.json()).sha;
+            const body = {message:"班級資料同步", content:btoa(unescape(encodeURIComponent(JSON.stringify(payload))))};
+            if (ghDataSha) body.sha = ghDataSha;
+            const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json`, {
+              method:"PUT",
+              headers:{Accept:"application/vnd.github+json", Authorization:"Bearer "+token, "Content-Type":"application/json"},
+              body: JSON.stringify(body)
+            });
+            if (res.ok) {
+              const d = await res.json(); ghDataSha = d.content.sha;
+              pendingCloudSave = false; localEdited = false;
+              const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已同步到 GitHub";
+              resolve(true);
+            } else {
+              console.warn("GitHub 同步失敗", res.status);
+              pendingCloudSave = false; // localEdited 保持 true，自動同步不會用舊雲端蓋掉本機修改
+              const el=document.getElementById("saveStatusSub"); if(el) el.textContent="⚠️ 雲端同步失敗，本機修改保留";
+              resolve(false);
+            }
+          } catch(e) {
+            console.warn("GitHub 同步失敗", e);
+            pendingCloudSave = false;
+            const el=document.getElementById("saveStatusSub"); if(el) el.textContent="⚠️ 雲端同步失敗，本機修改保留";
+            resolve(false);
           }
-          const body = {message:"班級資料同步", content:btoa(unescape(encodeURIComponent(JSON.stringify(payload))))};
-          if (ghDataSha) body.sha = ghDataSha;
-          const res = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json`, {
-            method:"PUT",
-            headers:{Accept:"application/vnd.github+json", Authorization:"Bearer "+token, "Content-Type":"application/json"},
-            body: JSON.stringify(body)
-          });
-          if (res.status === 409 || res.status === 422) {
-            const cur = await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data.json`, {headers:{Accept:"application/vnd.github+json"}});
-            if (cur.ok) { ghDataSha = (await cur.json()).sha; saveToGitHub(payload); }
-          } else if (res.ok) { const d = await res.json(); ghDataSha = d.content.sha;
-            const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已同步到 GitHub";
-          } else console.warn("GitHub 同步失敗", res.status);
-        } catch(e) { console.warn("GitHub 同步失敗", e); }
-      }, 300);
+        }, 300);
+      });
     }
     async function loadGradeInbox() {
       const el = document.getElementById("gradeInboxList");
@@ -1711,7 +1727,7 @@
       let count = 0;
       for (const r of gradeInboxRows) {
         try {
-          const name = r[1], term = r[2], scores = JSON.parse(r[3]);
+          const name = r[1], term = r[2], scores = fillSocialFromCivics(JSON.parse(r[3]));
           const m = String(r[5]).match(/班排(\d+)\/校排(\d+)/);
           let stu = studentGradeStore.find(x => x.studentName === name);
           if (!stu) { stu = {studentName:name, consentPublic:false, exams:[]}; studentGradeStore.push(stu); }
@@ -1840,6 +1856,7 @@
       localEdited = true;
       const payload = {
         savedAt: new Date().toLocaleString("zh-TW"),
+        savedAtTs: Date.now(),
         homeConfig,
         scheduleData,
         dutyRecords,
@@ -1854,14 +1871,17 @@
       };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        saveToGitHub(payload);
+        localSavedAtTs = payload.savedAtTs;
+        const syncPromise = saveToGitHub(payload);
         document.getElementById("saveStatusSub").textContent = `已存檔（${payload.savedAt.slice(-8)}）`;
         if (showToast) {
           alert(localStorage.getItem("ghSyncToken") ? `已存檔並同步到 GitHub！\n存檔時間：${payload.savedAt}` : `已存檔（尚未設定 GitHub 同步，請點「設定 GitHub 同步」）\n存檔時間：${payload.savedAt}`);
         }
       } catch (err) {
         alert("儲存空間不足或瀏覽器封鎖本機儲存，建議降低證明照片數量或匯出備份檔。");
+        return Promise.resolve(false);
       }
+      return syncPromise;
     }
 
     function loadAllDataFromStorage() {
@@ -2441,6 +2461,7 @@
           <ul>
             <li>90 分以上（未滿 100 分）：<strong>$${scholarshipPolicy.high90Amt}</strong></li>
             <li>100 分滿分：<strong>$${scholarshipPolicy.high100Amt}</strong></li>
+            <li>社會以公民／歷史／地理平均分判定（有幾科平均幾科）；只有公民成績時，歷史、地理以公民同分計。</li>
           </ul>
         </div>
         <div class="rule-box good">
@@ -2464,7 +2485,7 @@
           <ul>
             <li>單科第 1 名（達 95 分以上）：<strong>$300</strong></li>
             <li>單科第 2 名（達 95 分以上）：<strong>$200</strong></li>
-            <li>單科第 3 名（達 90 分以上）：<strong>$100</strong></li>
+            <li>單科第 3 名（達 90 分以上）：<strong>$100</strong>（第 1、2 名未達 95 分但達 90 分者，降給 $100）</li>
           </ul>
         </div>
         <div class="rule-box good">
@@ -2550,6 +2571,25 @@
       geography: "地理"
     };
     const subjectKeys = Object.keys(subjectNames);
+    // 社會：公民/歷史/地理合併為「社會」一科計獎，取有成績科目的平均（有幾科平均幾科）
+    const SOCIAL_KEYS = ["civics", "history", "geography"];
+    function socialScore(scores) {
+      const vals = SOCIAL_KEYS.map(k => scores ? scores[k] : null)
+        .filter(v => v !== null && v !== undefined && v !== "" && !Number.isNaN(Number(v)))
+        .map(Number);
+      return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    }
+    function fmtScore(v) { return String(Math.round(Number(v) * 10) / 10); }
+    // 只有公民成績（歷史、地理空白）＝三科一起考，歷史/地理補公民同分
+    function fillSocialFromCivics(scores) {
+      if (!scores) return scores;
+      const has = k => scores[k] !== null && scores[k] !== undefined && scores[k] !== "" && !Number.isNaN(Number(scores[k]));
+      if (has("civics") && !has("history") && !has("geography")) {
+        scores.history = Number(scores.civics);
+        scores.geography = Number(scores.civics);
+      }
+      return scores;
+    }
 
     let draftProofs = [];
     let enrolledSet = new Set(["english", "math"]);
@@ -2818,23 +2858,38 @@
       const details = [];
       const subjectDeltas = {};
 
+      const hasScore = (scores, k) => scores && scores[k] !== null && scores[k] !== undefined && scores[k] !== "" && !Number.isNaN(Number(scores[k]));
       subjectKeys.forEach(k => {
-        const curr = Number(exam.scores[k]);
-        const prev = prevExam ? Number(prevExam.scores[k]) : null;
-        subjectDeltas[k] = prev !== null ? curr - prev : null;
+        subjectDeltas[k] = (prevExam && hasScore(exam.scores, k) && hasScore(prevExam.scores, k))
+          ? Number(exam.scores[k]) - Number(prevExam.scores[k]) : null;
       });
 
-      enrolled.forEach(key => {
-        const subName = subjectNames[key];
-        const curr = Number(exam.scores[key]);
-        const delta = subjectDeltas[key];
+      // 計獎單位：一般科目各一科；社會（公/歷/地）合併為一科，用平均分判定，不三科各自計獎
+      const units = enrolled.filter(k => !SOCIAL_KEYS.includes(k)).map(k => ({
+        key: k, name: subjectNames[k],
+        curr: hasScore(exam.scores, k) ? Number(exam.scores[k]) : null,
+        prev: prevExam && hasScore(prevExam.scores, k) ? Number(prevExam.scores[k]) : null
+      }));
+      if (enrolled.some(k => SOCIAL_KEYS.includes(k))) {
+        units.push({
+          key: "social", name: "社會（公歷地平均）",
+          curr: socialScore(exam.scores),
+          prev: prevExam ? socialScore(prevExam.scores) : null
+        });
+      }
+
+      units.forEach(u => {
+        const subName = u.name;
+        const curr = u.curr;
+        if (curr === null) return;
+        const delta = u.prev !== null ? curr - u.prev : null;
 
         if (curr === 100) {
           totalReward += policy.high100Amt;
           details.push(`${subName} 100 分滿分：+$${policy.high100Amt}`);
         } else if (curr >= 90) {
           totalReward += policy.high90Amt;
-          details.push(`${subName} ${curr} 分（≥90）：+$${policy.high90Amt}`);
+          details.push(`${subName} ${fmtScore(curr)} 分（≥90）：+$${policy.high90Amt}`);
         }
 
         if (delta !== null) {
@@ -2842,15 +2897,15 @@
             if (curr >= 60) {
               const amt = getStepTierAmount(delta, policy);
               totalReward += amt;
-              details.push(`${subName} 較前次進步 +${delta} 分（達60分）：+$${amt}`);
+              details.push(`${subName} 較前次進步 +${fmtScore(delta)} 分（達60分）：+$${amt}`);
             } else {
-              details.push(`${subName} 進步 +${delta} 分，但未達 60 分門檻（不發放進步獎）`);
+              details.push(`${subName} 進步 +${fmtScore(delta)} 分，但未達 60 分門檻（不發放進步獎）`);
             }
           } else if (delta <= -15) {
             const drop = Math.abs(delta);
             const ded = getStepTierAmount(drop, policy);
             totalDeduction += ded;
-            details.push(`${subName} 較前次退步 -${drop} 分：-$${ded}`);
+            details.push(`${subName} 較前次退步 -${fmtScore(drop)} 分：-$${ded}`);
           }
         }
       });
@@ -2875,18 +2930,29 @@
       }
 
       if (studentName) {
-        enrolled.forEach(key => {
+        // 龍虎榜：社會以公歷地平均分排名，只算一科
+        const dragonUnits = enrolled.filter(k => !SOCIAL_KEYS.includes(k)).map(k => ({key:k, name:subjectNames[k]}));
+        if (enrolled.some(k => SOCIAL_KEYS.includes(k))) dragonUnits.push({key:"social", name:"社會（公歷地平均）"});
+        dragonUnits.forEach(u => {
+          const scoreOf = ex => u.key === "social" ? socialScore(ex.scores)
+            : (hasScore(ex.scores, u.key) ? Number(ex.scores[u.key]) : null);
+          const enrolledOf = ex => u.key === "social"
+            ? SOCIAL_KEYS.some(k => (ex.enrolled||[]).includes(k))
+            : (ex.enrolled||[]).includes(u.key);
           const peers = studentGradeStore.map(stu=>{
-            const ex=(stu.exams||[]).find(e=>e.term===exam.term && (e.enrolled||[]).includes(key));
-            return ex?{name:stu.studentName,score:Number(ex.scores[key])}:null;
+            const ex=(stu.exams||[]).find(e=>e.term===exam.term && enrolledOf(e));
+            const sc = ex ? scoreOf(ex) : null;
+            return sc!==null?{name:stu.studentName,score:sc}:null;
           }).filter(Boolean).sort((a,b)=>b.score-a.score);
-          const curr = Number(exam.scores[key]);
+          const curr = scoreOf(exam);
+          if (curr === null) return;
           const rank = 1 + peers.filter(x=>x.score>curr).length; // 同分同名次，不依匯入順序
           let amt=0;
+          // 名次獎金受分數門檻限制時降級給獎：90~94分的前三名給第3名獎金$100，不直接歸零
           if(rank===1 && curr>=95) amt=300;
           else if(rank===2 && curr>=95) amt=200;
-          else if(rank===3 && curr>=90) amt=100;
-          if(amt>0){ totalReward+=amt; details.push(`${subjectNames[key]} 龍虎榜第 ${rank} 名（${curr}分）：+$${amt}`); }
+          else if(rank<=3 && curr>=90) amt=100;
+          if(amt>0){ totalReward+=amt; details.push(`${u.name} 龍虎榜第 ${rank} 名（${fmtScore(curr)}分）：+$${amt}`); }
         });
       }
       const netAmount = totalReward - totalDeduction;
@@ -2987,8 +3053,8 @@
             const el = document.getElementById(`score-${k}`);
             if (el) el.value = found.scores[k];
           });
-          document.getElementById("classRank").value = found.classRank;
-          document.getElementById("schoolRank").value = found.schoolRank;
+          document.getElementById("classRank").value = Number(found.classRank) > 0 ? found.classRank : "";
+          document.getElementById("schoolRank").value = Number(found.schoolRank) > 0 ? found.schoolRank : "";
         }
       }
       renderScoreInputs();
@@ -3021,27 +3087,30 @@
       const scores = {};
       for (const key of subjectKeys) {
         const raw = document.getElementById(`score-${key}`).value.trim();
+        if (raw === "") { scores[key] = ""; continue; } // 空白=尚未有成績，允許留空編輯其他科目
         const val = Number(raw);
-        if (raw === "" || Number.isNaN(val) || val < 0 || val > 100) {
-          alert(`請填寫「${subjectNames[key]}」分數（0～100）`);
+        if (Number.isNaN(val) || val < 0 || val > 100) {
+          alert(`「${subjectNames[key]}」分數請填 0～100，或留空`);
           document.getElementById(`score-${key}`).focus();
           return;
         }
         scores[key] = val;
       }
+      fillSocialFromCivics(scores); // 只有公民＝三科一起考，歷史/地理補同分
 
       const classRankRaw = document.getElementById("classRank").value.trim();
       const schoolRankRaw = document.getElementById("schoolRank").value.trim();
       const classRank = Number(classRankRaw);
       const schoolRank = Number(schoolRankRaw);
 
-      if (!classRankRaw || Number.isNaN(classRank) || classRank < 1) {
-        alert("請填寫有效的班級排名");
+      // 排名可留空（0=未填，顯示「-」），有填才檢查
+      if (classRankRaw && (Number.isNaN(classRank) || classRank < 1)) {
+        alert("班級排名請填 1 以上，或留空");
         document.getElementById("classRank").focus();
         return;
       }
-      if (!schoolRankRaw || Number.isNaN(schoolRank) || schoolRank < 1) {
-        alert("請填寫有效的校排名");
+      if (schoolRankRaw && (Number.isNaN(schoolRank) || schoolRank < 1)) {
+        alert("校排名請填 1 以上，或留空");
         document.getElementById("schoolRank").focus();
         return;
       }
@@ -3066,9 +3135,10 @@
         term,
         enrolled: [...enrolled],
         scores,
-        classRank,
-        schoolRank,
-        proofs: [...existingProofs, ...draftProofs]
+        classRank: classRankRaw ? classRank : 0,
+        schoolRank: schoolRankRaw ? schoolRank : 0,
+        proofs: [...existingProofs, ...draftProofs],
+        proofUrl: existingTermIdx !== -1 ? (studentObj.exams[existingTermIdx].proofUrl || "") : ""
       };
 
       if (existingTermIdx !== -1) {
@@ -3104,10 +3174,12 @@
 
       // 自動上傳成績到導師收件匣（Google 試算表）
       try {
-        const total = subjectKeys.reduce((a,k)=>a+(scores[k]||0),0);
+        if (!isTeacherMode) {
+        const total = subjectKeys.reduce((a,k)=>a+(Number(scores[k])||0),0);
         await fetch(GRADE_INBOX_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain"},
           body: JSON.stringify({name:studentName, exam:term, subjects:JSON.stringify(scores), total, rank:`班排${classRank}/校排${schoolRank}`, note: (consentPublic ? "同意公開" : "") + "|補習:" + enrolled.join(","),
             proof: await combineProofsBase64(draftProofs)})});
+        }
       } catch(e) {
         console.warn(e);
         alert("成績已存在這支裝置，但上傳導師收件匣失敗，請檢查網路後再送一次。");
@@ -3124,7 +3196,9 @@
       renderResultBox(studentName, newExamRecord, prevExam, settlement, consentPublic);
       recalculateAllRecords();
       renderTeacherGradeOverview();
-      saveAllDataToStorage(false);
+      const synced = await saveAllDataToStorage(false);
+      renderTeacherGradeOverview();
+      alert(synced ? `✅ 已儲存「${studentName} - ${term}」成績修改並同步雲端，彙整與 PDF 已更新。` : `⚠️「${studentName} - ${term}」已存在這支裝置，但雲端同步未完成（可能未登入導師模式或同步鑰匙失效），重新整理前請先確認同步狀態。`);
     }
 
     function renderResultBox(studentName, exam, prevExam, settlement, consentPublic) {
@@ -4086,8 +4160,8 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
     // 初始化
     loadAllDataFromStorage();
     loadFromGitHub();
-    setInterval(() => { if (!localEdited) loadFromGitHub(); }, 5000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && !localEdited) loadFromGitHub(); });
+    setInterval(() => { loadFromGitHub(); }, 5000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) loadFromGitHub(); });
     renderHomeConfig();
     renderScheduleList();
     renderDutyList();
