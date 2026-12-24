@@ -980,6 +980,7 @@
       <div class="card">
         <div class="section-title">📅 寒暑假行事曆 <span class="tag blue" id="vacCalTitle"></span></div>
         <div class="vac-chips" id="vacSeasonChips"></div>
+        <button type="button" class="btn-pdf" id="vacPdfBtn" onclick="exportVacationPDF()" style="margin-bottom:12px;">⬇ 下載行事曆 PDF</button>
         <div class="vac-grid" id="vacGrid"></div>
         <p style="font-size:12px;color:var(--muted);margin-top:8px;">點日期看當日課程與請假學生。✈️ 為當日請假人數，紅底為連假，黃標為特殊日。</p>
       </div>
@@ -987,7 +988,13 @@
 
       <div class="teacher-panel" id="teacherVacationPanel">
         <div class="section-title" style="margin-bottom:8px;">👩‍🏫 導師編輯：行事曆與請假 <span class="tag amber">導師模式</span></div>
-        <strong style="font-size:14px;">課程／事件</strong>
+        <strong style="font-size:14px;">🗓️ 每週課程設定（週一～週六）</strong>
+        <p style="font-size:12.5px;color:var(--muted);margin:4px 0 8px;">改一次套用到整個假期每週同一星期。連假期間不排課、特殊日標記保留；與原每週課程不同的單日例外（如某天只上理B）會自動跳過保留，不會被套用洗掉。</p>
+        <div id="vacWeeklyEditor"></div>
+        <button type="button" class="btn-accent" onclick="applyVacWeekly()">✅ 套用到整個假期</button>
+        <div id="vacWeeklyExceptions" style="font-size:12.5px;color:var(--muted);margin-top:6px;"></div>
+        <hr style="border:none;border-top:1px dashed #fcd34d;margin:16px 0;" />
+        <strong style="font-size:14px;">課程／事件（單日修改）</strong>
         <input type="hidden" id="vacEventId" />
         <div class="form-row-2">
           <div class="form-group"><label for="vacEventDate">開始日期</label><input type="date" id="vacEventDate" /></div>
@@ -4314,11 +4321,13 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
 
     // ===== 寒暑假行事曆 =====
     function normalizeVacation(v){
-      const out={seasons:[],events:[],leaves:[]};
+      const out={seasons:[],events:[],leaves:[],weeklyTemplates:{},exceptionDates:[]};
       if(!v||typeof v!=="object") return seedVacationCalendar();
       if(Array.isArray(v.seasons)) out.seasons=v.seasons.filter(x=>x&&x.id&&x.start&&x.end);
       if(Array.isArray(v.events)) out.events=v.events.filter(x=>x&&x.id&&x.date&&x.title);
       if(Array.isArray(v.leaves)) out.leaves=v.leaves.filter(x=>x&&x.id&&x.studentName&&x.start);
+      if(v.weeklyTemplates&&typeof v.weeklyTemplates==="object") out.weeklyTemplates=v.weeklyTemplates;
+      if(Array.isArray(v.exceptionDates)) out.exceptionDates=v.exceptionDates.filter(x=>x&&x.seasonId&&x.date);
       if(!out.seasons.length) return seedVacationCalendar();
       return out;
     }
@@ -4334,7 +4343,7 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
       return vacationCalendar.leaves.filter(l=>l.seasonId===s.id && vacInRange(date,l.start,l.end)); }
     function vacDateLabel(d){ const dt=vacParse(d); const dow=["日","一","二","三","四","五","六"][dt.getDay()];
       return (dt.getMonth()+1)+"/"+dt.getDate()+"（週"+dow+"）"; }
-    function selectVacSeason(id){ vacSeasonId=id; const s=vacSeason(); vacSelectedDate=s?s.start:""; renderVacation(); }
+    function selectVacSeason(id){ vacSeasonId=id; const s=vacSeason(); vacSelectedDate=s?s.start:""; vacWeeklyDirty=false; vacWeeklyRenderedSeason=""; renderVacation(); }
     function selectVacDate(d){ vacSelectedDate=d;
       const ed=document.getElementById("vacEventDate"); if(ed && !document.getElementById("vacEventId").value) ed.value=d;
       renderVacation(); }
@@ -4391,6 +4400,215 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
         sel.innerHTML=names.map(n=>`<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
         if(cur) sel.value=cur;
       }
+      renderVacWeekly(false);
+    }
+
+
+    // ===== 每週課程設定（週一~週六模板，套用整個假期、保留單日例外）=====
+    let vacWeeklyDirty=false, vacWeeklyRenderedSeason="";
+    function vacCourseKey(list){ return list.map(c=>(c.time||"")+"|"+c.title).sort().join(";;"); }
+    function vacDeriveWeekly(s){
+      // 無儲存模板時，由該假期每星期最常見的課程組合推導（連假日不計）
+      const tpl={};
+      for(let dow=1;dow<=6;dow++){
+        const counts={};
+        for(let d=s.start; d<=s.end; d=vacAddDays(d,1)){
+          if(vacParse(d).getDay()!==dow) continue;
+          if(vacEventsOn(d).some(e=>e.type==="holiday")) continue;
+          const courses=vacEventsOn(d).filter(e=>e.type==="course").map(e=>({time:e.time||"",title:e.title}));
+          const k=vacCourseKey(courses);
+          if(!counts[k]) counts[k]={n:0,courses};
+          counts[k].n++;
+        }
+        const best=Object.values(counts).sort((a,b)=>b.n-a.n)[0];
+        tpl[dow]=best?best.courses:[];
+      }
+      return tpl;
+    }
+    function vacWeeklyTemplate(s){
+      const stored=(vacationCalendar.weeklyTemplates||{})[s.id];
+      if(stored&&typeof stored==="object"){
+        const tpl={}; for(let dow=1;dow<=6;dow++) tpl[dow]=Array.isArray(stored[dow])?stored[dow].filter(c=>c&&c.title):[];
+        return tpl;
+      }
+      return vacDeriveWeekly(s);
+    }
+    function vacExceptionDates(s){
+      // 例外日期：手動標記的 + 課程與每週模板不同的日期（連假日除外）
+      const tpl=vacWeeklyTemplate(s); const out=new Set();
+      (vacationCalendar.exceptionDates||[]).filter(x=>x.seasonId===s.id).forEach(x=>out.add(x.date));
+      for(let d=s.start; d<=s.end; d=vacAddDays(d,1)){
+        const dow=vacParse(d).getDay(); if(dow<1||dow>6) continue;
+        const evs=vacEventsOn(d); if(evs.some(e=>e.type==="holiday")) continue;
+        const courses=evs.filter(e=>e.type==="course");
+        if(courses.some(e=>e.exception||e.note)) { out.add(d); continue; }
+        if(vacCourseKey(courses.map(e=>({time:e.time||"",title:e.title})))!==vacCourseKey(tpl[dow])) out.add(d);
+      }
+      return [...out].sort();
+    }
+    function vacWeeklyRow(dow,c){
+      return `<div class="vac-weekly-row" data-dow="${dow}" style="display:flex;gap:6px;margin:4px 0;">
+        <input type="text" class="vac-w-time" value="${escHtml(c?c.time||"":"")}" placeholder="時間 例：18:00–21:00" oninput="vacWeeklyDirty=true" style="flex:0 0 38%;min-width:0;" />
+        <input type="text" class="vac-w-title" value="${escHtml(c?c.title:"")}" placeholder="課程名稱" oninput="vacWeeklyDirty=true" style="flex:1;min-width:0;" />
+        <button type="button" class="btn-danger-sm" onclick="this.parentElement.remove();vacWeeklyDirty=true;">✕</button></div>`;
+    }
+    function renderVacWeekly(force){
+      const box=document.getElementById("vacWeeklyEditor"); if(!box) return;
+      const s=vacSeason(); if(!s) return;
+      const exBox=document.getElementById("vacWeeklyExceptions");
+      if(exBox){
+        const ex=vacExceptionDates(s);
+        exBox.innerHTML=ex.length?("📌 單日例外（套用時保留）："+ex.map(d=>vacDateLabel(d)).join("、")+' <button type="button" class="btn-sm" onclick="clearVacExceptions()">解除例外，改跟每週課程</button>'):"";
+      }
+      if(!force && vacWeeklyDirty && vacWeeklyRenderedSeason===s.id) return; // 編輯中不被5秒同步洗掉
+      if(!force && vacWeeklyRenderedSeason===s.id && box.innerHTML) return;
+      const tpl=vacWeeklyTemplate(s);
+      const names=["","週一","週二","週三","週四","週五","週六"];
+      box.innerHTML=[1,2,3,4,5,6].map(dow=>`<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#fff;">
+        <strong style="font-size:13.5px;">${names[dow]}</strong>
+        <div id="vacWeeklyDay${dow}">${(tpl[dow].length?tpl[dow]:[{time:"",title:""}]).map(c=>vacWeeklyRow(dow,c)).join("")}</div>
+        <button type="button" class="btn-sm" onclick="addVacWeeklyRow(${dow})">＋ 加一堂</button></div>`).join("");
+      vacWeeklyRenderedSeason=s.id; vacWeeklyDirty=false;
+    }
+    function addVacWeeklyRow(dow){
+      document.getElementById("vacWeeklyDay"+dow).insertAdjacentHTML("beforeend",vacWeeklyRow(dow,null));
+      vacWeeklyDirty=true;
+    }
+    async function clearVacExceptions(){
+      if(!isTeacherMode) return;
+      const s=vacSeason();
+      if(!confirm("解除所有單日例外？之後按「套用到整個假期」時，這些日期會改跟每週課程（目前畫面上的例外課程不會立刻消失，要套用才會改）。")) return;
+      vacationCalendar.exceptionDates=(vacationCalendar.exceptionDates||[]).filter(x=>x.seasonId!==s.id);
+      vacationCalendar.events.forEach(e=>{ if(e.seasonId===s.id) delete e.exception; });
+      // 把例外日期課程先改成模板，確保下次套用不再被判定為例外
+      const tpl=vacWeeklyTemplate(s);
+      for(const d of vacExceptionDates(s)){
+        const dow=vacParse(d).getDay();
+        vacationCalendar.events=vacationCalendar.events.filter(e=>!(e.seasonId===s.id&&e.date===d&&e.type==="course"));
+        tpl[dow].forEach(c=>vacationCalendar.events.push({id:vacNewId("ev"),seasonId:s.id,date:d,endDate:"",time:c.time,title:c.title,type:"course",note:""}));
+      }
+      await vacSave("單日例外已解除並改跟每週課程");
+    }
+    async function applyVacWeekly(){
+      if(!isTeacherMode){alert("僅導師模式可編輯");return;}
+      const s=vacSeason(); if(!s) return;
+      const tpl={};
+      for(let dow=1;dow<=6;dow++){
+        tpl[dow]=[...document.querySelectorAll("#vacWeeklyDay"+dow+" .vac-weekly-row")].map(r=>({
+          time:r.querySelector(".vac-w-time").value.trim(),
+          title:r.querySelector(".vac-w-title").value.trim()
+        })).filter(c=>c.title);
+      }
+      const exceptions=new Set(vacExceptionDates(s));
+      const holidayDates=[], applyDates=[];
+      for(let d=s.start; d<=s.end; d=vacAddDays(d,1)){
+        const dow=vacParse(d).getDay(); if(dow<1||dow>6) continue;
+        if(vacEventsOn(d).some(e=>e.type==="holiday")){ holidayDates.push(d); continue; }
+        if(exceptions.has(d)) continue;
+        applyDates.push(d);
+      }
+      const exList=[...exceptions].sort().map(d=>vacDateLabel(d)).join("、");
+      if(!confirm("套用每週課程到「"+s.name+"」整個假期？\n將更新 "+applyDates.length+" 天的課程；連假 "+holidayDates.length+" 天不排課；特殊日標記保留。"+(exList?("\n📌 單日例外保留不動："+exList):""))) return;
+      // 連假日移除非例外的課程（不排課），特殊日/其他事件保留
+      vacationCalendar.events=vacationCalendar.events.filter(e=>{
+        if(e.seasonId!==s.id||e.type!=="course") return true;
+        if(holidayDates.includes(e.date)&&!e.exception) return false;
+        if(applyDates.includes(e.date)) return false;
+        return true;
+      });
+      applyDates.forEach(d=>{
+        const dow=vacParse(d).getDay();
+        tpl[dow].forEach(c=>vacationCalendar.events.push({id:vacNewId("ev"),seasonId:s.id,date:d,endDate:"",time:c.time,title:c.title,type:"course",note:""}));
+      });
+      vacationCalendar.weeklyTemplates=vacationCalendar.weeklyTemplates||{};
+      vacationCalendar.weeklyTemplates[s.id]=tpl;
+      vacWeeklyDirty=false; vacWeeklyRenderedSeason="";
+      await vacSave("每週課程已套用到整個假期（更新 "+applyDates.length+" 天"+(exList?"，例外保留："+exList:"")+"）");
+      renderVacWeekly(true);
+    }
+    function vacMarkException(seasonId,date){
+      vacationCalendar.exceptionDates=vacationCalendar.exceptionDates||[];
+      if(!vacationCalendar.exceptionDates.some(x=>x.seasonId===seasonId&&x.date===date))
+        vacationCalendar.exceptionDates.push({seasonId,date});
+    }
+    // ===== 寒暑假行事曆 PDF（A4 橫式、直接下載不跳列印/分享）=====
+    async function exportVacationPDF(){
+      const btn=document.getElementById("vacPdfBtn");
+      try{
+        vacationCalendar=normalizeVacation(vacationCalendar);
+        const s=vacSeason(); if(!s){ alert("目前沒有假期資料。"); return; }
+        if(btn){ btn.disabled=true; btn.textContent="⏳ 產生 PDF 中…"; }
+        const startDt=vacParse(s.start); const gridStart=vacAddDays(s.start,-startDt.getDay());
+        const endDt=vacParse(s.end); const gridEnd=vacAddDays(s.end,6-endDt.getDay());
+        const days=[]; for(let d=gridStart; d<=gridEnd; d=vacAddDays(d,1)) days.push(d);
+        const weeks=Math.ceil(days.length/7);
+        const leaves=vacationCalendar.leaves.filter(l=>l.seasonId===s.id)
+          .sort((a,b)=>a.start.localeCompare(b.start)||a.studentName.localeCompare(b.studentName));
+        const title="文鼎國二班 "+s.name+"行事曆（"+(vacParse(s.start).getMonth()+1)+"/"+vacParse(s.start).getDate()+"-"+(vacParse(s.end).getMonth()+1)+"/"+vacParse(s.end).getDate()+"）";
+        const evStyle={course:"background:#dbeafe;color:#1e40af;",holiday:"background:#ffe4e6;color:#9f1239;font-weight:700;",special:"background:#fef08a;color:#854d0e;font-weight:700;",other:"background:#f1f5f9;color:#475569;"};
+        const cellH=weeks<=4?104:weeks===5?88:74;
+        const evFont=weeks<=4?12:11;
+        let cells=["日","一","二","三","四","五","六"].map((d,i)=>
+          `<div style="text-align:center;font-size:14px;font-weight:700;color:#fff;background:${i===0?"#be123c":"#2563eb"};border-radius:6px;padding:5px 0;">${d}</div>`).join("");
+        cells+=days.map(d=>{
+          const dt=vacParse(d); const evs=vacEventsOn(d); const lvs=vacLeavesOn(d);
+          const isHoliday=evs.some(e=>e.type==="holiday");
+          const out=(d<s.start||d>s.end);
+          const evHtml=evs.map(e=>`<div style="font-size:${evFont}px;line-height:1.35;margin-top:3px;padding:2px 5px;border-radius:5px;word-break:break-all;${evStyle[e.type]||evStyle.other}">${escHtml(e.title)}${e.time?`<div style="font-size:${evFont-1.5}px;opacity:.85;">${escHtml(e.time)}</div>`:""}</div>`).join("");
+          const lvHtml=lvs.length?`<div style="font-size:${evFont}px;line-height:1.35;margin-top:3px;padding:2px 5px;border-radius:5px;background:#ecfdf5;color:#047857;font-weight:700;">✈️ 請假 ${lvs.length} 人</div>`:"";
+          return `<div style="height:${cellH}px;box-sizing:border-box;border:1px solid ${isHoliday?"#fecdd3":"#dbe3ef"};border-radius:8px;padding:5px 6px;background:${isHoliday?"#fff1f2":"#fff"};opacity:${out?0.35:1};overflow:hidden;">
+            <div style="font-size:13px;font-weight:800;color:${dt.getDay()===0?"#dc2626":"#1e3a8a"};">${dt.getMonth()+1}/${dt.getDate()}</div>${evHtml}${lvHtml}</div>`;
+        }).join("");
+        const leaveRows=leaves.map(l=>`<tr>
+          <td style="border:1px solid #cbd5e1;padding:5px 8px;font-weight:700;white-space:nowrap;">${escHtml(l.studentName)}</td>
+          <td style="border:1px solid #cbd5e1;padding:5px 8px;white-space:nowrap;">${vacDateLabel(l.start)} – ${vacDateLabel(l.end||l.start)}</td>
+          <td style="border:1px solid #cbd5e1;padding:5px 8px;">${escHtml(l.reason||"請假")}${l.note?"・"+escHtml(l.note):""}</td></tr>`).join("");
+        const leaveBlock=leaves.length?`<div style="margin-top:14px;">
+          <div style="font-size:16px;font-weight:800;color:#1e3a8a;margin-bottom:6px;">✈️ 寒暑假請假紀錄（${leaves.length} 筆）</div>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <tr><th style="border:1px solid #cbd5e1;background:#eff6ff;padding:5px 8px;text-align:left;">學生</th><th style="border:1px solid #cbd5e1;background:#eff6ff;padding:5px 8px;text-align:left;">日期區間</th><th style="border:1px solid #cbd5e1;background:#eff6ff;padding:5px 8px;text-align:left;">原因／地點</th></tr>
+          ${leaveRows}</table></div>`
+          :`<div style="margin-top:14px;font-size:13px;color:#64748b;">✈️ 寒暑假請假紀錄：目前沒有請假紀錄。</div>`;
+        const calBlock=`<div style="text-align:center;font-size:24px;font-weight:800;color:#1e3a8a;">📅 ${escHtml(title)}</div>
+          <div style="text-align:center;font-size:12.5px;color:#64748b;margin:4px 0 10px;">紅底為連假・黃標為特殊日・✈️ 為當日請假人數｜匯出日期：${new Date().toLocaleDateString("zh-TW")}</div>
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;">${cells}</div>`;
+        // 一頁放得下就一頁（月曆+請假清單），放不下請假清單獨立第二頁起
+        const estH=90+(weeks*(cellH+4)+30)+(leaves.length?60+leaves.length*30:40);
+        const pageStyle="font-family:'Microsoft JhengHei','PingFang TC',sans-serif;padding:26px 30px;background:#fff;width:1123px;box-sizing:border-box;";
+        let pagesHtml;
+        if(estH<=780){
+          pagesHtml=`<div style="${pageStyle}">${calBlock}${leaveBlock}</div>`;
+        }else{
+          pagesHtml=`<div style="${pageStyle}">${calBlock}</div>`;
+          const per=20;
+          for(let i=0;i<Math.max(1,leaves.length);i+=per){
+            const chunk=leaves.slice(i,i+per).map(l=>`<tr>
+              <td style="border:1px solid #cbd5e1;padding:5px 8px;font-weight:700;white-space:nowrap;">${escHtml(l.studentName)}</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 8px;white-space:nowrap;">${vacDateLabel(l.start)} – ${vacDateLabel(l.end||l.start)}</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 8px;">${escHtml(l.reason||"請假")}${l.note?"・"+escHtml(l.note):""}</td></tr>`).join("");
+            pagesHtml+=`<div style="${pageStyle}"><div style="text-align:center;font-size:22px;font-weight:800;color:#1e3a8a;">📅 ${escHtml(title)}</div>${leaves.length?`<div style="margin-top:14px;"><div style="font-size:16px;font-weight:800;color:#1e3a8a;margin-bottom:6px;">✈️ 寒暑假請假紀錄（${leaves.length} 筆）</div><table style="width:100%;border-collapse:collapse;font-size:13px;"><tr><th style="border:1px solid #cbd5e1;background:#eff6ff;padding:5px 8px;text-align:left;">學生</th><th style="border:1px solid #cbd5e1;background:#eff6ff;padding:5px 8px;text-align:left;">日期區間</th><th style="border:1px solid #cbd5e1;background:#eff6ff;padding:5px 8px;text-align:left;">原因／地點</th></tr>${chunk}</table></div>`:`<div style="margin-top:14px;font-size:13px;color:#64748b;">✈️ 寒暑假請假紀錄：目前沒有請假紀錄。</div>`}</div>`;
+          }
+        }
+        const box=document.createElement("div");
+        box.innerHTML=pagesHtml;
+        box.style.cssText="position:fixed;left:-9999px;top:0;"; document.body.appendChild(box);
+        try{
+          const load=src=>new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+          if(!window.html2canvas) await load("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+          if(!window.jspdf) await load("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+          const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+          const kids=box.children;
+          for(let i=0;i<kids.length;i++){
+            const canvas=await html2canvas(kids[i],{scale:2,backgroundColor:"#ffffff"});
+            if(i>0) pdf.addPage();
+            const imgH=Math.min(210,canvas.height*297/canvas.width);
+            const imgW=imgH*canvas.width/canvas.height;
+            pdf.addImage(canvas.toDataURL("image/jpeg",0.92),"JPEG",(297-imgW)/2,(210-imgH)/2,imgW,imgH);
+          }
+          pdf.save("文鼎國二_"+s.name+"行事曆.pdf");
+        }finally{ box.remove(); }
+      }catch(e){ alert("PDF 下載失敗："+e.message); }
+      if(btn){ btn.disabled=false; btn.textContent="⬇ 下載行事曆 PDF"; }
     }
     async function vacSave(msg){
       if(vacSaving) return;
@@ -4433,12 +4651,14 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
         note:document.getElementById("vacEventNote").value.trim()};
       if(id){ const i=vacationCalendar.events.findIndex(x=>x.id===id); if(i>=0) vacationCalendar.events[i]={...vacationCalendar.events[i],...item}; }
       else vacationCalendar.events.push(item);
+      if(item.type==="course"){ item.exception=true; vacMarkException(item.seasonId,date); }
       vacSelectedDate=date; resetVacEventForm();
       await vacSave(id?"事件已修改":"事件已新增"); }
     async function deleteVacEvent(id){ if(!isTeacherMode) return;
       const e=vacationCalendar.events.find(x=>x.id===id); if(!e) return;
       if(!confirm("確定刪除「"+e.title+"」？")) return;
       vacationCalendar.events=vacationCalendar.events.filter(x=>x.id!==id);
+      if(e.type==="course") vacMarkException(e.seasonId,e.date);
       await vacSave("事件已刪除"); }
     function resetVacLeaveForm(){ ["vacLeaveId","vacLeaveStart","vacLeaveEnd","vacLeaveNote"].forEach(id=>document.getElementById(id).value="");
       document.getElementById("vacLeaveReason").value="出國";
@@ -4494,6 +4714,8 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
       vacationCalendar.seasons=vacationCalendar.seasons.filter(x=>x.id!==s.id);
       vacationCalendar.events=vacationCalendar.events.filter(x=>x.seasonId!==s.id);
       vacationCalendar.leaves=vacationCalendar.leaves.filter(x=>x.seasonId!==s.id);
+      if(vacationCalendar.weeklyTemplates) delete vacationCalendar.weeklyTemplates[s.id];
+      vacationCalendar.exceptionDates=(vacationCalendar.exceptionDates||[]).filter(x=>x.seasonId!==s.id);
       vacSeasonId=vacationCalendar.seasons[0].id; vacSelectedDate="";
       await vacSave("假期已刪除"); }
 
