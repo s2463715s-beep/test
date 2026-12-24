@@ -728,6 +728,29 @@
       display: none;
     }
 
+
+    /* 寒暑假行事曆 */
+    .vac-chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    .vac-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+    .vac-dow { text-align:center; font-size:12px; font-weight:700; color:#fff; background:var(--primary); border-radius:8px; padding:5px 0; }
+    .vac-dow.sun { background:#be123c; }
+    .vac-cell { min-height:74px; border:1px solid var(--border); border-radius:10px; padding:4px; background:#fff; cursor:pointer; overflow:hidden; text-align:left; width:100%; }
+    .vac-cell.out { opacity:.38; }
+    .vac-cell.holiday { background:#fff1f2; border-color:#fecdd3; }
+    .vac-cell.selected { outline:2px solid var(--primary); outline-offset:-2px; }
+    .vac-cell.today { box-shadow:inset 0 0 0 2px #f59e0b; }
+    .vac-date { font-size:12px; font-weight:800; color:var(--primary-dark); line-height:1.2; }
+    .vac-cell.sun .vac-date { color:var(--danger); }
+    .vac-ev { font-size:10.5px; line-height:1.3; margin-top:2px; padding:1px 4px; border-radius:5px; background:var(--primary-soft); color:#1e40af; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .vac-ev.holiday { background:#ffe4e6; color:#9f1239; font-weight:700; }
+    .vac-ev.special { background:#fef08a; color:#854d0e; font-weight:700; }
+    .vac-ev.other { background:#f1f5f9; color:#475569; }
+    .vac-leave-badge { font-size:10.5px; margin-top:2px; padding:1px 4px; border-radius:5px; background:#ecfdf5; color:#047857; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .vac-detail-item { display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); font-size:13.5px; }
+    .vac-detail-item:last-child { border-bottom:none; }
+    .vac-status { font-size:13px; font-weight:700; margin-top:8px; min-height:20px; }
+    @media (max-width:480px){ .vac-cell{min-height:62px;padding:3px;} .vac-ev{font-size:9.5px;} .nav-btn{font-size:10px;} .nav-btn .ico{font-size:18px;} }
+
     nav.bottom-nav {
       position: fixed;
       bottom: 0;
@@ -943,6 +966,73 @@
         <button type="button" class="chip" onclick="filterSchedule('event', this)">班級活動</button>
       </div>
       <div class="card" id="scheduleList"></div>
+    </section>
+
+
+    <!-- 寒暑假行事曆 -->
+    <section id="tab-vacation" class="tab-panel">
+      <div class="card">
+        <div class="section-title">📅 寒暑假行事曆 <span class="tag blue" id="vacCalTitle"></span></div>
+        <div class="vac-chips" id="vacSeasonChips"></div>
+        <div class="vac-grid" id="vacGrid"></div>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px;">點日期看當日課程與請假學生。✈️ 為當日請假人數，紅底為連假，黃標為特殊日。</p>
+      </div>
+      <div class="card" id="vacDetail"></div>
+
+      <div class="teacher-panel" id="teacherVacationPanel">
+        <div class="section-title" style="margin-bottom:8px;">👩‍🏫 導師編輯：行事曆與請假 <span class="tag amber">導師模式</span></div>
+        <strong style="font-size:14px;">課程／事件</strong>
+        <input type="hidden" id="vacEventId" />
+        <div class="form-row-2">
+          <div class="form-group"><label for="vacEventDate">開始日期</label><input type="date" id="vacEventDate" /></div>
+          <div class="form-group"><label for="vacEventEndDate">結束日期（連假才填）</label><input type="date" id="vacEventEndDate" /></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label for="vacEventTime">時間</label><input type="text" id="vacEventTime" placeholder="例：18:00–21:00" /></div>
+          <div class="form-group"><label for="vacEventType">類型</label>
+            <select id="vacEventType"><option value="course">課程</option><option value="holiday">連假</option><option value="special">特殊日</option><option value="other">其他</option></select></div>
+        </div>
+        <div class="form-group"><label for="vacEventTitle">名稱</label><input type="text" id="vacEventTitle" placeholder="例：數AB・私中數輔" /></div>
+        <div class="form-group"><label for="vacEventNote">備註</label><input type="text" id="vacEventNote" placeholder="可留空" /></div>
+        <button type="button" class="btn-accent" id="vacEventSaveBtn" onclick="saveVacEvent()">＋ 新增事件</button>
+        <button type="button" class="btn-ghost" id="vacEventCancelBtn" style="display:none;" onclick="resetVacEventForm()">取消修改</button>
+
+        <hr style="border:none;border-top:1px dashed #fcd34d;margin:16px 0;" />
+        <strong style="font-size:14px;">學生請假紀錄</strong>
+        <input type="hidden" id="vacLeaveId" />
+        <div class="form-group"><label for="vacLeaveStudent">學生</label><select id="vacLeaveStudent"></select></div>
+        <div class="form-row-2">
+          <div class="form-group"><label for="vacLeaveStart">開始日期</label><input type="date" id="vacLeaveStart" /></div>
+          <div class="form-group"><label for="vacLeaveEnd">結束日期</label><input type="date" id="vacLeaveEnd" /></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label for="vacLeaveReason">原因</label>
+            <select id="vacLeaveReason"><option value="出國">出國</option><option value="請假">請假</option><option value="其他">其他</option></select></div>
+          <div class="form-group"><label for="vacLeaveNote">備註（地點等）</label><input type="text" id="vacLeaveNote" placeholder="例：日本" /></div>
+        </div>
+        <button type="button" class="btn-accent" id="vacLeaveSaveBtn" onclick="saveVacLeave()">＋ 新增請假</button>
+        <button type="button" class="btn-ghost" id="vacLeaveCancelBtn" style="display:none;" onclick="resetVacLeaveForm()">取消修改</button>
+
+        <hr style="border:none;border-top:1px dashed #fcd34d;margin:16px 0;" />
+        <strong style="font-size:14px;">新增寒假／暑假</strong>
+        <div class="form-row-2">
+          <div class="form-group"><label for="vacSeasonName">名稱</label><input type="text" id="vacSeasonName" placeholder="例：2027 暑假" /></div>
+          <div class="form-group"><label for="vacSeasonType">類型</label>
+            <select id="vacSeasonType"><option value="summer">暑假</option><option value="winter">寒假</option></select></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label for="vacSeasonStart">開始日期</label><input type="date" id="vacSeasonStart" /></div>
+          <div class="form-group"><label for="vacSeasonEnd">結束日期</label><input type="date" id="vacSeasonEnd" /></div>
+        </div>
+        <button type="button" class="btn-accent" onclick="addVacSeason()">＋ 新增假期</button>
+        <button type="button" class="btn-danger-sm" onclick="deleteVacSeason()">刪除目前假期</button>
+        <div class="vac-status" id="vacStatus"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">✈️ 寒暑假請假紀錄 <span class="tag green" id="vacLeaveCount"></span></div>
+        <div id="vacLeaveList"></div>
+      </div>
     </section>
 
     <!-- 3. 值日生紀錄 -->
@@ -1422,6 +1512,9 @@
     <button type="button" class="nav-btn" data-tab="schedule" onclick="switchTab('schedule')">
       <span class="ico">📅</span>行程
     </button>
+    <button type="button" class="nav-btn" data-tab="vacation" onclick="switchTab('vacation');renderVacation()">
+      <span class="ico">🗓️</span>行事曆
+    </button>
     <button type="button" class="nav-btn" data-tab="duty" onclick="switchTab('duty')">
       <span class="ico">🧹</span>值日生
     </button>
@@ -1491,7 +1584,7 @@
     }
 
     function syncTeacherPanels() {
-      ["teacherHomePanel", "teacherSchedulePanel", "teacherDutyPanel", "teacherRulesPanel", "teacherTermAndSavePanel"].forEach(id => {
+      ["teacherHomePanel", "teacherSchedulePanel", "teacherDutyPanel", "teacherRulesPanel", "teacherTermAndSavePanel", "teacherVacationPanel"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle("show", isTeacherMode);
       });
@@ -1510,6 +1603,7 @@
       renderScheduleList();
       renderDutyList();
       renderClassRules();
+      renderVacation();
       if (isTeacherMode) {
         renderTeacherGradeOverview();
         setTimeout(loadGradeInbox, 300); setTimeout(loadDutyInbox, 300); setTimeout(loadGameRank, 300); setTimeout(renderHero, 300);
@@ -1623,6 +1717,36 @@
       }
     ];
 
+
+    // 寒暑假行事曆（2027寒假種子，照文鼎寒假行事曆圖）
+    function seedVacationCalendar(){
+      const ev=[]; let n=0;
+      const add=(date,title,time,type,endDate)=>ev.push({id:"seed-ev-"+(++n),seasonId:"2027-winter",date,endDate:endDate||"",time:time||"",title,type:type||"course",note:""});
+      ["2027-01-18","2027-01-25","2027-02-01"].forEach(d=>add(d,"英文・私中理輔","18:00–21:00"));
+      ["2027-01-19","2027-01-26","2027-02-02"].forEach(d=>add(d,"數AB・私中數輔","18:00–21:00"));
+      ["2027-01-20","2027-01-27","2027-02-03"].forEach(d=>add(d,"英文輔導","18:00–21:00"));
+      add("2027-01-21","寒假開始","","special"); add("2027-01-21","理AB","18:00–21:00");
+      add("2027-01-28","理B","18:00–21:00");
+      add("2027-02-11","開學日","","special"); add("2027-02-11","理AB","18:00–21:00");
+      ["2027-01-22","2027-01-29","2027-02-12"].forEach(d=>add(d,"數AB","18:00–21:00"));
+      ["2027-01-23","2027-01-30","2027-02-13"].forEach(d=>{ add(d,"國文","09:30–12:00"); add(d,"私中理","09:00–12:00"); add(d,"私中數","13:30–16:30"); });
+      add("2027-02-04","農曆春節連假","","holiday","2027-02-10");
+      return {
+        seasons:[{id:"2027-winter",name:"2027 寒假",type:"winter",start:"2027-01-17",end:"2027-02-13"}],
+        events:ev,
+        leaves:[
+          {id:"seed-leave-1",seasonId:"2027-winter",studentName:"溫",start:"2027-01-30",end:"2027-02-03",reason:"出國",note:"日本"},
+          {id:"seed-leave-2",seasonId:"2027-winter",studentName:"語",start:"2027-01-23",end:"2027-01-27",reason:"出國",note:"日本"},
+          {id:"seed-leave-3",seasonId:"2027-winter",studentName:"哲",start:"2027-01-25",end:"2027-01-30",reason:"出國",note:"日本"},
+          {id:"seed-leave-4",seasonId:"2027-winter",studentName:"辰羽",start:"2027-01-17",end:"2027-02-13",reason:"出國",note:"整個寒假・美國"}
+        ]
+      };
+    }
+    let vacationCalendar = seedVacationCalendar();
+    let vacSeasonId = "2027-winter";
+    let vacSelectedDate = "";
+    let vacSaving = false;
+
     let storageQuotaMB = 200;
     let studentRoster = [{"id": 1, "name": "許芯睿", "school": "黎明國中", "className": "6", "subjects": "數B、自", "schedule": {}}, {"id": 2, "name": "沈映宇", "school": "黎明國中", "className": "3", "subjects": "英1H、數B、自", "schedule": {}}, {"id": 3, "name": "黃允藝", "school": "黎明國中", "className": "4", "subjects": "數B、自", "schedule": {}}, {"id": 4, "name": "溫晨忻", "school": "黎明國中", "className": "3", "subjects": "英1H、數B、自", "schedule": {}}, {"id": 5, "name": "孟睿杰", "school": "黎明國中", "className": "6", "subjects": "數A", "schedule": {}}, {"id": 6, "name": "葉妤瑩", "school": "惠文國中", "className": "6", "subjects": "數A、自", "schedule": {}}, {"id": 7, "name": "蔡亞芯", "school": "惠文國中", "className": "2", "subjects": "數A、自", "schedule": {}}, {"id": 8, "name": "簡暐儒", "school": "惠文國中", "className": "4", "subjects": "數B、自", "schedule": {}}, {"id": 9, "name": "陳巧涵", "school": "黎明國中", "className": "6", "subjects": "數A", "schedule": {}}, {"id": 10, "name": "劉肯軒", "school": "惠文國中", "className": "10", "subjects": "數B、自", "schedule": {}}, {"id": 11, "name": "簡廷恩", "school": "惠文國中", "className": "7", "subjects": "英1K、自", "schedule": {}}, {"id": 12, "name": "郭嘉煜", "school": "黎明國中", "className": "10", "subjects": "數A、自", "schedule": {}}, {"id": 13, "name": "劉杰翰", "school": "黎明國中", "className": "4", "subjects": "數A", "schedule": {}}, {"id": 14, "name": "陳珮語", "school": "黎明國中", "className": "7", "subjects": "數A、自", "schedule": {}}, {"id": 15, "name": "鄭晴予", "school": "惠文國中", "className": "4", "subjects": "英1K、數B、自", "schedule": {}}, {"id": 16, "name": "張庭杰", "school": "黎明國中", "className": "8", "subjects": "數A", "schedule": {}}, {"id": 17, "name": "王若瑩", "school": "大墩國中", "className": "", "subjects": "英1K、自", "schedule": {}}, {"id": 18, "name": "柳兆軒", "school": "大墩國中", "className": "5", "subjects": "英1K、數A、自", "schedule": {}}, {"id": 19, "name": "黃品睿", "school": "黎明國中", "className": "10", "subjects": "英1H、數B、自", "schedule": {}}, {"id": 20, "name": "王康寬", "school": "明道國中", "className": "", "subjects": "數A、自", "schedule": {}}, {"id": 21, "name": "田蕎羽", "school": "黎明國中", "className": "9", "subjects": "數B、自", "schedule": {}}, {"id": 22, "name": "盧彥理", "school": "萬和國中", "className": "7", "subjects": "數A、自", "schedule": {}}, {"id": 23, "name": "謝毓宸", "school": "惠文國中", "className": "4", "subjects": "英1K、數B、自", "schedule": {}}, {"id": 24, "name": "蔡昕寬", "school": "惠文國中", "className": "5", "subjects": "數A、數B", "schedule": {}}, {"id": 25, "name": "陳思辰", "school": "惠文國中", "className": "", "subjects": "數B", "schedule": {}}, {"id": 26, "name": "葉恩寧", "school": "萬和國中", "className": "", "subjects": "英1H、數B、自", "schedule": {}}, {"id": 27, "name": "王沛淳", "school": "大墩國中", "className": "1", "subjects": "數A", "schedule": {}}, {"id": 28, "name": "余丞恩", "school": "明道國中", "className": "8", "subjects": "數A、自", "schedule": {}}, {"id": 29, "name": "陳紗齊", "school": "黎明國中", "className": "8", "subjects": "數B、自", "schedule": {}}, {"id": 30, "name": "謝泱泱", "school": "明道國中", "className": "", "subjects": "數A、自", "schedule": {}}, {"id": 31, "name": "柯丞叡", "school": "黎明國中", "className": "10", "subjects": "數A", "schedule": {}}, {"id": 32, "name": "李杰宸", "school": "惠文國中", "className": "9", "subjects": "數A、自", "schedule": {}}, {"id": 33, "name": "李語恬", "school": "大墩國中", "className": "1", "subjects": "數A", "schedule": {}}, {"id": 34, "name": "吳柏宏", "school": "黎明國中", "className": "5", "subjects": "國、英1H、數B、自", "schedule": {}}, {"id": 35, "name": "林雨臻", "school": "惠文國中", "className": "5", "subjects": "數B", "schedule": {}}, {"id": 36, "name": "彭盈盈", "school": "大業國中", "className": "", "subjects": "數B、自", "schedule": {}}, {"id": 37, "name": "蔡昀霏", "school": "黎明國中", "className": "4", "subjects": "數B、自", "schedule": {}}, {"id": 38, "name": "劉宗穎", "school": "黎明國中", "className": "10", "subjects": "數B、自", "schedule": {}}, {"id": 39, "name": "陳宇蕙", "school": "黎明國中", "className": "3", "subjects": "自", "schedule": {}}, {"id": 40, "name": "易品頡", "school": "黎明國中", "className": "3", "subjects": "數A", "schedule": {}}, {"id": 41, "name": "張辰羽", "school": "黎明國中", "className": "6", "subjects": "英", "schedule": {}}, {"id": 42, "name": "吳宇哲", "school": "黎明國中", "className": "3", "subjects": "英、數B、自", "schedule": {}}, {"id": 43, "name": "魏天又", "school": "黎明國中", "className": "4", "subjects": "自", "schedule": {}}];
     let editingRosterId = null;
@@ -1669,9 +1793,10 @@
           if (Array.isArray(data.studentGradeStore)) studentGradeStore = data.studentGradeStore;
           if (Array.isArray(data.studentRoster) && data.studentRoster.length) studentRoster = data.studentRoster;
           if (data.dinnerData) dinnerData = data.dinnerData;
+          if (data.vacationCalendar) vacationCalendar = normalizeVacation(data.vacationCalendar);
           if (Array.isArray(data.confirmedDutyInbox)) confirmedDutyInbox = [...new Set([...confirmedDutyInbox, ...data.confirmedDutyInbox])];
           const dirtySnap=snapshotDirtyFields(); const __scrollY=window.scrollY;
-          renderHomeConfig(); renderScheduleList(); renderDutyList(); renderClassRules(); renderStudentRoster(); renderScholarshipPolicy(); recalculateAllRecords(); renderTeacherGradeOverview();
+          renderHomeConfig(); renderScheduleList(); renderDutyList(); renderClassRules(); renderVacation(); renderStudentRoster(); renderScholarshipPolicy(); recalculateAllRecords(); renderTeacherGradeOverview();
           restoreDirtyFields(dirtySnap); if(Math.abs(window.scrollY-__scrollY)>2) window.scrollTo(0,__scrollY);
           const el=document.getElementById("saveStatusSub"); if(el) el.textContent="已從 GitHub 同步";
         }
@@ -1875,13 +2000,15 @@
         studentGradeStore,
         studentRoster,
         dinnerData,
+        vacationCalendar,
         confirmedDutyInbox: getSeenDuty(),
         storageQuotaMB
       };
+      let syncPromise = Promise.resolve(false);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         localSavedAtTs = payload.savedAtTs;
-        const syncPromise = saveToGitHub(payload);
+        syncPromise = saveToGitHub(payload);
         document.getElementById("saveStatusSub").textContent = `已存檔（${payload.savedAt.slice(-8)}）`;
         if (showToast) {
           alert(localStorage.getItem("ghSyncToken") ? `已存檔並同步到 GitHub！\n存檔時間：${payload.savedAt}` : `已存檔（尚未設定 GitHub 同步，請點「設定 GitHub 同步」）\n存檔時間：${payload.savedAt}`);
@@ -1918,6 +2045,7 @@
         if (Array.isArray(data.studentGradeStore)) studentGradeStore = data.studentGradeStore;
         if (Array.isArray(data.studentRoster) && data.studentRoster.length) studentRoster = data.studentRoster;
         if (data.dinnerData) dinnerData = data.dinnerData;
+        if (data.vacationCalendar) vacationCalendar = normalizeVacation(data.vacationCalendar);
         if (Array.isArray(data.confirmedDutyInbox)) confirmedDutyInbox = [...new Set([...confirmedDutyInbox, ...data.confirmedDutyInbox])];
         if (data.storageQuotaMB) storageQuotaMB = Number(data.storageQuotaMB) || 200;
         if (data.savedAt) {
@@ -4177,12 +4305,199 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
       }
     }
 
+
+    // ===== 寒暑假行事曆 =====
+    function normalizeVacation(v){
+      const out={seasons:[],events:[],leaves:[]};
+      if(!v||typeof v!=="object") return seedVacationCalendar();
+      if(Array.isArray(v.seasons)) out.seasons=v.seasons.filter(x=>x&&x.id&&x.start&&x.end);
+      if(Array.isArray(v.events)) out.events=v.events.filter(x=>x&&x.id&&x.date&&x.title);
+      if(Array.isArray(v.leaves)) out.leaves=v.leaves.filter(x=>x&&x.id&&x.studentName&&x.start);
+      if(!out.seasons.length) return seedVacationCalendar();
+      return out;
+    }
+    function vacSeason(){ return vacationCalendar.seasons.find(x=>x.id===vacSeasonId) || vacationCalendar.seasons[0] || null; }
+    function vacParse(d){ const [y,m,dd]=String(d).split("-").map(Number); return new Date(y,(m||1)-1,dd||1); }
+    function vacFmt(dt){ const p=n=>String(n).padStart(2,"0"); return dt.getFullYear()+"-"+p(dt.getMonth()+1)+"-"+p(dt.getDate()); }
+    function vacAddDays(d,n){ const dt=vacParse(d); dt.setDate(dt.getDate()+n); return vacFmt(dt); }
+    function vacInRange(date,start,end){ return date>=start && date<=(end||start); }
+    function vacEventsOn(date){ const s=vacSeason(); if(!s) return [];
+      return vacationCalendar.events.filter(e=>e.seasonId===s.id && vacInRange(date,e.date,e.endDate))
+        .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||""))||a.title.localeCompare(b.title)); }
+    function vacLeavesOn(date){ const s=vacSeason(); if(!s) return [];
+      return vacationCalendar.leaves.filter(l=>l.seasonId===s.id && vacInRange(date,l.start,l.end)); }
+    function vacDateLabel(d){ const dt=vacParse(d); const dow=["日","一","二","三","四","五","六"][dt.getDay()];
+      return (dt.getMonth()+1)+"/"+dt.getDate()+"（週"+dow+"）"; }
+    function selectVacSeason(id){ vacSeasonId=id; const s=vacSeason(); vacSelectedDate=s?s.start:""; renderVacation(); }
+    function selectVacDate(d){ vacSelectedDate=d;
+      const ed=document.getElementById("vacEventDate"); if(ed && !document.getElementById("vacEventId").value) ed.value=d;
+      renderVacation(); }
+    function renderVacation(){
+      const chips=document.getElementById("vacSeasonChips"); if(!chips) return;
+      vacationCalendar=normalizeVacation(vacationCalendar);
+      if(!vacationCalendar.seasons.some(x=>x.id===vacSeasonId)) vacSeasonId=vacationCalendar.seasons[0].id;
+      const s=vacSeason();
+      if(!vacSelectedDate || vacSelectedDate<s.start || vacSelectedDate>s.end) vacSelectedDate=s.start;
+      document.getElementById("vacCalTitle").textContent=s.name+" "+vacDateLabel(s.start)+"–"+vacDateLabel(s.end);
+      chips.innerHTML=vacationCalendar.seasons.map(x=>
+        `<button type="button" class="chip ${x.id===s.id?"active":""}" onclick="selectVacSeason('${x.id}')">${x.type==="summer"?"☀️":"❄️"} ${escHtml(x.name)}</button>`).join("");
+      // 月曆格：週日起
+      const startDt=vacParse(s.start); const gridStart=vacAddDays(s.start,-startDt.getDay());
+      const endDt=vacParse(s.end); const gridEnd=vacAddDays(s.end,6-endDt.getDay());
+      const today=vacFmt(new Date());
+      let html=["日","一","二","三","四","五","六"].map((d,i)=>`<div class="vac-dow ${i===0?"sun":""}">${d}</div>`).join("");
+      for(let d=gridStart; d<=gridEnd; d=vacAddDays(d,1)){
+        const dt=vacParse(d); const evs=vacEventsOn(d); const lvs=vacLeavesOn(d);
+        const isHoliday=evs.some(e=>e.type==="holiday");
+        const cls=["vac-cell",dt.getDay()===0?"sun":"",(d<s.start||d>s.end)?"out":"",isHoliday?"holiday":"",d===vacSelectedDate?"selected":"",d===today?"today":""].join(" ");
+        const shown=evs.slice(0,3).map(e=>`<div class="vac-ev ${e.type}">${escHtml(e.title)}</div>`).join("");
+        const more=evs.length>3?`<div class="vac-ev other">+${evs.length-3} 項</div>`:"";
+        const leaveBadge=lvs.length?`<div class="vac-leave-badge">✈️ 請假 ${lvs.length} 人</div>`:"";
+        html+=`<button type="button" class="${cls}" onclick="selectVacDate('${d}')"><div class="vac-date">${dt.getMonth()+1}/${dt.getDate()}</div>${shown}${more}${leaveBadge}</button>`;
+      }
+      document.getElementById("vacGrid").innerHTML=html;
+      // 當日明細
+      const evs=vacEventsOn(vacSelectedDate); const lvs=vacLeavesOn(vacSelectedDate);
+      const typeName={course:"課程",holiday:"連假",special:"特殊日",other:"其他"};
+      let detail=`<div class="section-title">📌 ${vacDateLabel(vacSelectedDate)} 明細</div>`;
+      if(!evs.length && !lvs.length) detail+=`<p style="font-size:13px;color:var(--muted);">這天沒有課程或請假紀錄。</p>`;
+      detail+=evs.map(e=>`<div class="vac-detail-item"><div><strong>${escHtml(e.title)}</strong> <span class="tag ${e.type==="holiday"?"red":e.type==="special"?"amber":"blue"}">${typeName[e.type]||"其他"}</span>
+        <div style="color:var(--muted);font-size:12.5px;">${e.time?escHtml(e.time)+"　":""}${e.endDate&&e.endDate!==e.date?escHtml(e.date)+" – "+escHtml(e.endDate)+"　":""}${escHtml(e.note||"")}</div></div>
+        ${isTeacherMode?`<div style="white-space:nowrap;"><button type="button" class="btn-sm" onclick="editVacEvent('${e.id}')">✏️ 修改</button> <button type="button" class="btn-danger-sm" onclick="deleteVacEvent('${e.id}')">刪除</button></div>`:""}</div>`).join("");
+      detail+=lvs.map(l=>`<div class="vac-detail-item"><div>✈️ <strong>${escHtml(l.studentName)}</strong>
+        <div style="color:var(--muted);font-size:12.5px;">${escHtml(l.reason||"請假")}${l.note?"・"+escHtml(l.note):""}　${escHtml(l.start)} – ${escHtml(l.end||l.start)}</div></div>
+        ${isTeacherMode?`<div style="white-space:nowrap;"><button type="button" class="btn-sm" onclick="editVacLeave('${l.id}')">✏️ 修改</button> <button type="button" class="btn-danger-sm" onclick="deleteVacLeave('${l.id}')">刪除</button></div>`:""}</div>`).join("");
+      document.getElementById("vacDetail").innerHTML=detail;
+      // 請假清單
+      const leaves=vacationCalendar.leaves.filter(l=>l.seasonId===s.id)
+        .sort((a,b)=>a.start.localeCompare(b.start)||a.studentName.localeCompare(b.studentName));
+      document.getElementById("vacLeaveCount").textContent=leaves.length+" 筆";
+      document.getElementById("vacLeaveList").innerHTML=leaves.length?leaves.map(l=>
+        `<div class="vac-detail-item"><div>✈️ <strong>${escHtml(l.studentName)}</strong>
+          <div style="color:var(--muted);font-size:12.5px;">${vacDateLabel(l.start)} – ${vacDateLabel(l.end||l.start)}　${escHtml(l.reason||"請假")}${l.note?"・"+escHtml(l.note):""}</div></div>
+          ${isTeacherMode?`<div style="white-space:nowrap;"><button type="button" class="btn-sm" onclick="editVacLeave('${l.id}')">✏️ 修改</button> <button type="button" class="btn-danger-sm" onclick="deleteVacLeave('${l.id}')">刪除</button></div>`:""}</div>`).join("")
+        :`<p style="font-size:13px;color:var(--muted);">目前沒有請假紀錄。</p>`;
+      // 學生下拉（保留目前選擇，不洗掉編輯中欄位）
+      const sel=document.getElementById("vacLeaveStudent");
+      if(sel){ const cur=sel.value;
+        const names=[...new Set((studentRoster||[]).map(r=>r.name).filter(Boolean))];
+        if(cur && !names.includes(cur)) names.unshift(cur);
+        sel.innerHTML=names.map(n=>`<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
+        if(cur) sel.value=cur;
+      }
+    }
+    async function vacSave(msg){
+      if(vacSaving) return;
+      vacSaving=true;
+      const st=document.getElementById("vacStatus"); if(st) st.textContent="同步中…";
+      renderVacation();
+      try{
+        const ok=await saveAllDataToStorage(false);
+        if(st) st.textContent=ok?("✅ 已儲存並自動同步雲端（"+msg+"）"):("⚠️ 已存本機，雲端同步未成功，請確認導師登入與同步設定後再按一次儲存（"+msg+"）");
+      }catch(e){ if(st) st.textContent="⚠️ 儲存失敗："+e.message; }
+      vacSaving=false; renderVacation();
+    }
+    function vacNewId(p){ return p+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7); }
+    function resetVacEventForm(){ ["vacEventId","vacEventEndDate","vacEventTime","vacEventTitle","vacEventNote"].forEach(id=>document.getElementById(id).value="");
+      document.getElementById("vacEventType").value="course";
+      document.getElementById("vacEventDate").value=vacSelectedDate||"";
+      document.getElementById("vacEventSaveBtn").textContent="＋ 新增事件";
+      document.getElementById("vacEventCancelBtn").style.display="none"; }
+    function editVacEvent(id){ const e=vacationCalendar.events.find(x=>x.id===id); if(!e) return;
+      document.getElementById("vacEventId").value=e.id;
+      document.getElementById("vacEventDate").value=e.date;
+      document.getElementById("vacEventEndDate").value=e.endDate||"";
+      document.getElementById("vacEventTime").value=e.time||"";
+      document.getElementById("vacEventTitle").value=e.title;
+      document.getElementById("vacEventType").value=e.type||"course";
+      document.getElementById("vacEventNote").value=e.note||"";
+      document.getElementById("vacEventSaveBtn").textContent="💾 儲存修改";
+      document.getElementById("vacEventCancelBtn").style.display="";
+      document.getElementById("teacherVacationPanel").scrollIntoView({behavior:"smooth"}); }
+    async function saveVacEvent(){ if(!isTeacherMode){alert("僅導師模式可編輯");return;}
+      const id=document.getElementById("vacEventId").value;
+      const date=document.getElementById("vacEventDate").value;
+      const endDate=document.getElementById("vacEventEndDate").value;
+      const title=document.getElementById("vacEventTitle").value.trim();
+      if(!date||!title){alert("請填日期與名稱");return;}
+      if(endDate&&endDate<date){alert("結束日期不能早於開始日期");return;}
+      const item={id:id||vacNewId("ev"),seasonId:vacSeason().id,date,endDate:endDate||"",
+        time:document.getElementById("vacEventTime").value.trim(),title,
+        type:document.getElementById("vacEventType").value,
+        note:document.getElementById("vacEventNote").value.trim()};
+      if(id){ const i=vacationCalendar.events.findIndex(x=>x.id===id); if(i>=0) vacationCalendar.events[i]={...vacationCalendar.events[i],...item}; }
+      else vacationCalendar.events.push(item);
+      vacSelectedDate=date; resetVacEventForm();
+      await vacSave(id?"事件已修改":"事件已新增"); }
+    async function deleteVacEvent(id){ if(!isTeacherMode) return;
+      const e=vacationCalendar.events.find(x=>x.id===id); if(!e) return;
+      if(!confirm("確定刪除「"+e.title+"」？")) return;
+      vacationCalendar.events=vacationCalendar.events.filter(x=>x.id!==id);
+      await vacSave("事件已刪除"); }
+    function resetVacLeaveForm(){ ["vacLeaveId","vacLeaveStart","vacLeaveEnd","vacLeaveNote"].forEach(id=>document.getElementById(id).value="");
+      document.getElementById("vacLeaveReason").value="出國";
+      document.getElementById("vacLeaveSaveBtn").textContent="＋ 新增請假";
+      document.getElementById("vacLeaveCancelBtn").style.display="none"; }
+    function editVacLeave(id){ const l=vacationCalendar.leaves.find(x=>x.id===id); if(!l) return;
+      renderVacation();
+      document.getElementById("vacLeaveId").value=l.id;
+      const sel=document.getElementById("vacLeaveStudent");
+      if(![...sel.options].some(o=>o.value===l.studentName)){ const o=document.createElement("option"); o.value=l.studentName; o.textContent=l.studentName; sel.prepend(o); }
+      sel.value=l.studentName;
+      document.getElementById("vacLeaveStart").value=l.start;
+      document.getElementById("vacLeaveEnd").value=l.end||l.start;
+      document.getElementById("vacLeaveReason").value=l.reason||"請假";
+      document.getElementById("vacLeaveNote").value=l.note||"";
+      document.getElementById("vacLeaveSaveBtn").textContent="💾 儲存修改";
+      document.getElementById("vacLeaveCancelBtn").style.display="";
+      document.getElementById("teacherVacationPanel").scrollIntoView({behavior:"smooth"}); }
+    async function saveVacLeave(){ if(!isTeacherMode){alert("僅導師模式可編輯");return;}
+      const id=document.getElementById("vacLeaveId").value;
+      const studentName=document.getElementById("vacLeaveStudent").value;
+      const start=document.getElementById("vacLeaveStart").value;
+      const end=document.getElementById("vacLeaveEnd").value||start;
+      if(!studentName||!start){alert("請選學生並填開始日期");return;}
+      if(end<start){alert("結束日期不能早於開始日期");return;}
+      const item={id:id||vacNewId("leave"),seasonId:vacSeason().id,studentName,start,end,
+        reason:document.getElementById("vacLeaveReason").value,
+        note:document.getElementById("vacLeaveNote").value.trim()};
+      if(id){ const i=vacationCalendar.leaves.findIndex(x=>x.id===id); if(i>=0) vacationCalendar.leaves[i]={...vacationCalendar.leaves[i],...item}; }
+      else vacationCalendar.leaves.push(item);
+      resetVacLeaveForm();
+      await vacSave(id?"請假已修改":"請假已新增"); }
+    async function deleteVacLeave(id){ if(!isTeacherMode) return;
+      const l=vacationCalendar.leaves.find(x=>x.id===id); if(!l) return;
+      if(!confirm("確定刪除這筆請假紀錄？")) return;
+      vacationCalendar.leaves=vacationCalendar.leaves.filter(x=>x.id!==id);
+      await vacSave("請假已刪除"); }
+    async function addVacSeason(){ if(!isTeacherMode){alert("僅導師模式可編輯");return;}
+      const name=document.getElementById("vacSeasonName").value.trim();
+      const start=document.getElementById("vacSeasonStart").value;
+      const end=document.getElementById("vacSeasonEnd").value;
+      if(!name||!start||!end){alert("請填名稱與起訖日期");return;}
+      if(end<start){alert("結束日期不能早於開始日期");return;}
+      const season={id:vacNewId("season"),name,type:document.getElementById("vacSeasonType").value,start,end};
+      vacationCalendar.seasons.push(season);
+      vacSeasonId=season.id; vacSelectedDate=start;
+      ["vacSeasonName","vacSeasonStart","vacSeasonEnd"].forEach(id=>document.getElementById(id).value="");
+      await vacSave("假期已新增"); }
+    async function deleteVacSeason(){ if(!isTeacherMode) return;
+      const s=vacSeason(); if(!s) return;
+      if(vacationCalendar.seasons.length<=1){alert("至少保留一個假期");return;}
+      if(!confirm("確定刪除「"+s.name+"」？該假期的課程與請假紀錄會一併刪除。")) return;
+      vacationCalendar.seasons=vacationCalendar.seasons.filter(x=>x.id!==s.id);
+      vacationCalendar.events=vacationCalendar.events.filter(x=>x.seasonId!==s.id);
+      vacationCalendar.leaves=vacationCalendar.leaves.filter(x=>x.seasonId!==s.id);
+      vacSeasonId=vacationCalendar.seasons[0].id; vacSelectedDate="";
+      await vacSave("假期已刪除"); }
+
     // 初始化
     loadAllDataFromStorage();
     loadFromGitHub();
     setInterval(() => { loadFromGitHub(); }, 5000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) loadFromGitHub(); });
     renderHomeConfig();
+    renderVacation();
     renderScheduleList();
     renderDutyList();
     renderScholarshipPolicy();
