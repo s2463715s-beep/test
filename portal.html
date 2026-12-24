@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>文鼎惠文校｜系統總入口</title>
+<meta name="description" content="文鼎惠文校各系統總入口：國一、國二、國三班級系統與晚餐訂餐系統">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="文鼎惠文校">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 220px, #f8fafc 100%);
+    color: #1e293b;
+    min-height: 100vh;
+    padding: 28px 16px 40px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 24px; }
+  header .badge {
+    display: inline-block; background: #1d4ed8; color: #fff;
+    font-size: 13px; font-weight: 700; letter-spacing: 2px;
+    padding: 4px 14px; border-radius: 999px; margin-bottom: 12px;
+  }
+  h1 { font-size: 34px; font-weight: 800; color: #1e3a8a; letter-spacing: 2px; }
+  .subtitle { margin-top: 6px; font-size: 16px; color: #475569; letter-spacing: 4px; }
+  .cards { display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    display: flex; align-items: center; gap: 14px;
+    background: #fff; border: 1px solid #dbeafe; border-radius: 16px;
+    padding: 18px 16px; text-decoration: none; color: inherit;
+    box-shadow: 0 2px 10px rgba(30, 64, 175, .07);
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .card:active { transform: scale(.985); box-shadow: 0 1px 4px rgba(30, 64, 175, .12); }
+  .icon {
+    flex: 0 0 54px; width: 54px; height: 54px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 27px; background: #eff6ff;
+  }
+  .card-main { flex: 1; min-width: 0; }
+  .card-name { font-size: 20px; font-weight: 800; color: #1e3a8a; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tag {
+    font-size: 12px; font-weight: 700; color: #92400e; background: #fef3c7;
+    border-radius: 999px; padding: 2px 9px; letter-spacing: 1px;
+  }
+  .card-desc { margin-top: 4px; font-size: 14px; color: #64748b; line-height: 1.5; }
+  .arrow { flex: 0 0 auto; font-size: 22px; color: #93c5fd; font-weight: 700; }
+  .copy-btn {
+    flex: 0 0 auto; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8;
+    font-size: 13px; font-weight: 700; border-radius: 10px;
+    padding: 9px 11px; cursor: pointer; font-family: inherit;
+  }
+  .copy-btn:active { background: #dbeafe; }
+  .section-label {
+    margin: 22px 4px 10px; font-size: 13px; font-weight: 700;
+    color: #64748b; letter-spacing: 2px;
+  }
+  footer { text-align: center; margin-top: 28px; font-size: 13px; color: #94a3b8; line-height: 1.8; }
+  #toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+    background: #1e3a8a; color: #fff; font-size: 15px; font-weight: 700;
+    padding: 12px 22px; border-radius: 999px; opacity: 0; pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease; z-index: 10; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge">文鼎補習班</div>
+    <h1>文鼎惠文校</h1>
+    <div class="subtitle">系統總入口</div>
+  </header>
+
+  <div class="section-label">班級系統</div>
+  <div class="cards">
+    <a class="card" href="https://s2463715s-beep.github.io/grade7-class/" target="_blank" rel="noopener">
+      <div class="icon">🌱</div>
+      <div class="card-main">
+        <div class="card-name">國一班系統</div>
+        <div class="card-desc">名單・成績・資料匯入・給 Muse 指令頁</div>
+      </div>
+      <button class="copy-btn" data-url="https://s2463715s-beep.github.io/grade7-class/">複製連結</button>
+      <div class="arrow">›</div>
+    </a>
+
+    <a class="card" href="https://s2463715s-beep.github.io/test/" target="_blank" rel="noopener">
+      <div class="icon">📚</div>
+      <div class="card-main">
+        <div class="card-name">國二班系統</div>
+        <div class="card-desc">成績・獎學金・輔導系統・寒暑假行事曆</div>
+      </div>
+      <button class="copy-btn" data-url="https://s2463715s-beep.github.io/test/">複製連結</button>
+      <div class="arrow">›</div>
+    </a>
+
+    <a class="card" href="https://s2463715s-beep.github.io/grade9-class/" target="_blank" rel="noopener">
+      <div class="icon">🎯</div>
+      <div class="card-main">
+        <div class="card-name">國三班系統</div>
+        <div class="card-desc">段考・模考・資料匯入・給 Muse 指令頁</div>
+      </div>
+      <button class="copy-btn" data-url="https://s2463715s-beep.github.io/grade9-class/">複製連結</button>
+      <div class="arrow">›</div>
+    </a>
+  </div>
+
+  <div class="section-label">行政系統</div>
+  <div class="cards">
+    <a class="card" href="https://s2463715s-beep.github.io/dinner/" target="_blank" rel="noopener">
+      <div class="icon">🍱</div>
+      <div class="card-main">
+        <div class="card-name">晚餐訂餐系統</div>
+        <div class="card-desc">訂餐・領餐・餐費・每日計費下載</div>
+      </div>
+      <button class="copy-btn" data-url="https://s2463715s-beep.github.io/dinner/">複製連結</button>
+      <div class="arrow">›</div>
+    </a>
+  </div>
+
+  <div class="section-label">其他</div>
+  <div class="cards">
+    <a class="card" href="https://s2463715s-beep.github.io/grade7/" target="_blank" rel="noopener">
+      <div class="icon">🧪</div>
+      <div class="card-main">
+        <div class="card-name">測試班級公版 <span class="tag">測試用</span></div>
+        <div class="card-desc">複製新班級的乾淨範本，名單全空</div>
+      </div>
+      <button class="copy-btn" data-url="https://s2463715s-beep.github.io/grade7/">複製連結</button>
+      <div class="arrow">›</div>
+    </a>
+  </div>
+
+  <footer>
+    手機開啟後點「分享 → 加入主畫面」，就能像 App 一樣一鍵開啟<br>
+    文鼎惠文校
+  </footer>
+</div>
+
+<div id="toast">✅ 連結已複製</div>
+
+<script>
+  var toast = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 1800);
+  }
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var url = btn.getAttribute('data-url');
+      function done() { showToast('✅ 連結已複製'); }
+      function fail() { showToast('複製失敗，請長按連結複製'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done).catch(function () { fallback(); });
+      } else {
+        fallback();
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy') ? done() : fail(); }
+        catch (err) { fail(); }
+        document.body.removeChild(ta);
+      }
+    });
+  });
+</script>
+</body>
+</html>
