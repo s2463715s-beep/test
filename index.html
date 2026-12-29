@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>文鼎國二班級小站 v12.6</title>
+  <title>文鼎國二班級小站 v12.7</title>
   <style>
     /* 國二藍色主題：與其他年級區分（2026-12-24） */
     :root {
@@ -872,7 +872,7 @@
       <div class="brand-badge">文</div>
       <div>
         <div class="brand-title">文鼎國二班級小站</div>
-        <div class="brand-sub" id="saveStatusSub">補習班班導師管理系統 v12.6</div>
+        <div class="brand-sub" id="saveStatusSub">補習班班導師管理系統 v12.7</div>
       </div>
     </div>
     <div class="header-actions">
@@ -1614,16 +1614,16 @@
     // HIDE_TABS_FROM_STUDENTS_20261229：學生端先隱藏「行程」「遊戲」，導師模式才顯示。
     // 之後要恢復學生端顯示，把陣列改成 [] 即可（程式與資料都保留）。
     const HIDE_TABS_FROM_STUDENTS = ["schedule", "game"];
-    // HIDE_TABS_ALL_20261229：輔導系統先拿掉，學生端與導師模式都不顯示（程式與資料保留）。
+    // HIDE_TABS_ALL_20261229：輔導系統、行程先拿掉，學生端與導師模式都不顯示（程式與資料保留，只留行事曆）。
     // 之後要恢復，把陣列改成 [] 即可。
-    const HIDE_TABS_ALL = ["tutor"];
+    const HIDE_TABS_ALL = ["tutor", "schedule"];
     function applyStudentHiddenTabs() {
       const show = isTeacherMode;
       [["scheduleNavBtn","schedule"],["gameNavBtn","game"]].forEach(([id,tab]) => {
         const el = document.getElementById(id);
         if (el) el.style.display = (show || !HIDE_TABS_FROM_STUDENTS.includes(tab)) ? "" : "none";
       });
-      [["tutorNavBtn","tutor"]].forEach(([id,tab]) => {
+      [["tutorNavBtn","tutor"],["scheduleNavBtn","schedule"]].forEach(([id,tab]) => {
         const el = document.getElementById(id);
         if (el) el.style.display = HIDE_TABS_ALL.includes(tab) ? "none" : "";
       });
