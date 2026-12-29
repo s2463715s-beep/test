@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>文鼎國二班級小站 v12.7</title>
+  <title>文鼎國二班級小站 v12.8</title>
   <style>
     /* 國二藍色主題：與其他年級區分（2026-12-24） */
     :root {
@@ -872,7 +872,7 @@
       <div class="brand-badge">文</div>
       <div>
         <div class="brand-title">文鼎國二班級小站</div>
-        <div class="brand-sub" id="saveStatusSub">補習班班導師管理系統 v12.7</div>
+        <div class="brand-sub" id="saveStatusSub">補習班班導師管理系統 v12.8</div>
       </div>
     </div>
     <div class="header-actions">
@@ -1100,7 +1100,7 @@
     <!-- 3. 值日生紀錄 -->
     <section id="tab-duty" class="tab-panel">
       <div class="privacy-note">
-        🧹 <strong>值日生說明：</strong>完成值日生工作後，點選自己名字旁的「我要銷次」，從下拉式選單選擇工作即可扣減 1 次。右上角「🔒 導師登入」後可新增名單、改次數或刪除紀錄。
+        🧹 <strong>值日生說明：</strong>完成值日生工作後，點選自己名字旁的「我要銷次」，從下拉式選單選擇工作即可扣減 1 次。<strong>一天只能銷一次</strong>（待導師確認也算）。右上角「🔒 導師登入」後可新增名單、改次數或刪除紀錄。
       </div>
 
       <div class="teacher-panel" id="teacherDutyPanel">
@@ -1978,6 +1978,36 @@
 
     let dutyInboxRows = [];
     let confirmedDutyInbox = [];
+    // DUTY_ONCE_PER_DAY_20261229：一天只能銷一次（待確認+已確認合計，跨裝置依收件匣與雲端紀錄判斷）
+    let dutyTodayNames = new Set();
+    function dutyTaipeiMD(ts) {
+      const parts = new Intl.DateTimeFormat("en-US", {timeZone:"Asia/Taipei", month:"numeric", day:"numeric"}).formatToParts(new Date(ts || Date.now()));
+      let m = "", d = "";
+      parts.forEach(x => { if (x.type === "month") m = x.value; if (x.type === "day") d = x.value; });
+      return m + "/" + d;
+    }
+    function dutyClearedToday(item) {
+      if (!item) return false;
+      if (dutyTodayNames.has(item.name)) return true;
+      const t = dutyTaipeiMD();
+      return (item.logs || []).some(l => String(l).startsWith(t + " 已銷"));
+    }
+    function dutyNoteTodayRows(rows) {
+      const t = dutyTaipeiMD();
+      dutyTodayNames = new Set((rows || []).filter(r => r[2] === "值日生銷次" && FIXED_DUTY_WORKS.includes(r[3]) && dutyTaipeiMD(r[0]) === t).map(r => r[1]));
+    }
+    async function loadDutyTodayNames() {
+      try {
+        const res = await fetch(GRADE_INBOX_URL + "?t=" + Date.now());
+        const rows = await res.json();
+        dutyNoteTodayRows(rows);
+        renderDutyList();
+      } catch(e) {}
+    }
+    function alertDutyOnce(id) {
+      const t = dutyRecords.find(d => String(d.id) === String(id));
+      alert("⚠ " + (t ? t.name + " " : "") + "今天已經銷過一次了，一天只能銷一次，明天再來。");
+    }
     const FIXED_DUTY_WORKS = ["倒垃圾", "倒回收", "倒廚餘", "3F掃地", "3F拖地", "樓梯", "廁所"];
     function getSeenDuty() {
       try { return [...new Set([...confirmedDutyInbox, ...JSON.parse(localStorage.getItem("confirmedDutyInbox")||"[]")])]; }
@@ -1989,6 +2019,7 @@
       try {
         const res = await fetch(GRADE_INBOX_URL + "?t=" + Date.now());
         const rows = await res.json();
+        dutyNoteTodayRows(rows);
         const seenDuty = getSeenDuty();
         dutyInboxRows = rows.filter(r => r[2] === "值日生銷次" && FIXED_DUTY_WORKS.includes(r[3]) && !seenDuty.includes(r[0]+"|"+r[1]+"|"+r[3]));
         el.innerHTML = dutyInboxRows.length ? dutyInboxRows.slice().reverse().map(r =>
@@ -2002,11 +2033,12 @@
       for (const r of dutyInboxRows) {
         if (!FIXED_DUTY_WORKS.includes(r[3])) continue;
         const d = dutyRecords.find(x => x.name === r[1]);
-        const logStr = `${new Date(r[0]).getMonth()+1}/${new Date(r[0]).getDate()} 已銷 1 次：${r[3]}`;
-        if (d && Number(d.remaining) > 0 && !(d.logs||[]).includes(logStr)) {
+        const md = dutyTaipeiMD(r[0]);
+        // 一天只能銷一次：該日已有任何工作的銷次紀錄就跳過不扣（同日多筆待確認只扣第一筆）
+        if (d && Number(d.remaining) > 0 && !(d.logs||[]).some(l => String(l).startsWith(md + " 已銷"))) {
           d.remaining = Number(d.remaining) - 1;
           d.logs = d.logs || [];
-          d.logs.unshift(`${new Date(r[0]).getMonth()+1}/${new Date(r[0]).getDate()} 已銷 1 次：${r[3]}`);
+          d.logs.unshift(`${md} 已銷 1 次：${r[3]}`);
           count++;
         }
       }
@@ -2321,6 +2353,7 @@
         b.classList.toggle("active", b.dataset.tab === tabId);
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
+      if (tabId === "duty") loadDutyTodayNames();
     }
 
     // 4. 行程表
@@ -2475,6 +2508,7 @@
 
       container.innerHTML = dutyRecords.map(item => {
         const done = Number(item.remaining) <= 0;
+        const clearedToday = !done && dutyClearedToday(item);
         return `
           <div class="duty-card ${done ? "cleared" : ""}">
             <div class="duty-head">
@@ -2487,9 +2521,12 @@
               <div style="display:flex; gap:6px; align-items:center;">
                 ${done
                   ? `<button type="button" class="btn-sm done" disabled>已完成</button>`
-                  : `<button type="button" class="btn-sm" onclick="toggleDutyForm(${item.id})">我要銷次</button>`
+                  : clearedToday
+                    ? `<button type="button" class="btn-sm done" onclick="alertDutyOnce(${item.id})">今日已銷次</button>`
+                    : `<button type="button" class="btn-sm" onclick="toggleDutyForm(${item.id})">我要銷次</button>`
                 }
                 ${isTeacherMode ? `
+                  <button type="button" class="btn-sm warn" onclick="editDutyCount(${item.id})">✏️ 改次數</button>
                   <button type="button" class="btn-sm warn" onclick="adjustDutyCount(${item.id}, 1)">+1次</button>
                   <button type="button" class="btn-danger-sm" onclick="deleteDutyStudent(${item.id})">刪除</button>
                 ` : ""}
@@ -2498,7 +2535,7 @@
             ${(Array.isArray(item.reasons)&&item.reasons.length) ? `
               <div class="duty-reasons">📝 原因：${item.reasons.slice(0,5).map(r=>`${dutyReasonEsc(r.date)} ${dutyReasonEsc(r.text)}${Number(r.count)>1?`（+${Number(r.count)}次）`:""}`).join("；")}${item.reasons.length>5?`；…共 ${item.reasons.length} 筆`:""}</div>
             ` : ""}
-            ${!done ? `
+            ${!done && !clearedToday ? `
               <div class="duty-action-area" id="duty-form-${item.id}">
                 <label style="font-size:12px;">選擇值日生工作：</label>
                 <select id="duty-select-${item.id}" onchange="handleDutySelectChange(${item.id})" style="font-size:14px; padding:8px 10px;">
@@ -2525,6 +2562,8 @@
     }
 
     function toggleDutyForm(id) {
+      const item = dutyRecords.find(d => String(d.id) === String(id));
+      if (item && dutyClearedToday(item)) { alertDutyOnce(id); return; }
       const el = document.getElementById(`duty-form-${id}`);
       if (el) el.classList.toggle("show");
     }
@@ -2563,12 +2602,11 @@
       const target = dutyRecords.find(d => String(d.id) === String(id));
       if (!target || Number(target.remaining) <= 0) return;
       if (window.__dutyLock && Date.now()-window.__dutyLock<3000) return;
-      const today = new Date();
-      const dateStr = `${today.getMonth() + 1}/${today.getDate()}`;
-      const dup=(target.logs||[]).some(l=>l===`${dateStr} 已銷 1 次：${work}`);
-      if(dup){alert("⚠ "+target.name+" 今天已銷過「"+work+"」，同一天相同工作只能銷一次");return;}
+      const dateStr = dutyTaipeiMD();
+      if(dutyClearedToday(target)){alertDutyOnce(id);return;}
       if(!confirm(target.name+" 銷次："+work+"（扣 1 次，剩 "+(Number(target.remaining)-1)+" 次）"))return;
       window.__dutyLock=Date.now();
+      dutyTodayNames.add(target.name);
       target.remaining = Number(target.remaining) - 1;
       target.logs.unshift(`${dateStr} 已銷 1 次：${work}`);
       try {
@@ -2623,6 +2661,20 @@
         dutyAddReason(target, reason, delta);
       }
       target.remaining = Math.max(0, (Number(target.remaining) || 0) + delta);
+      renderDutyList();
+      saveAllDataToStorage(false);
+    }
+
+    // DUTY_EDIT_COUNT_20261229：導師模式直接修改剩餘次數（不動已銷紀錄與備注原因）
+    function editDutyCount(id) {
+      if (!isTeacherMode) return;
+      const target = dutyRecords.find(d => String(d.id) === String(id));
+      if (!target) return;
+      const input = prompt(target.name + " 目前剩餘 " + (Number(target.remaining) || 0) + " 次，改成幾次？（0 以上整數）", String(Number(target.remaining) || 0));
+      if (input === null) return;
+      const text = String(input).trim();
+      if (!/^\d+$/.test(text)) { alert("請輸入 0 以上的整數"); return; }
+      target.remaining = parseInt(text, 10);
       renderDutyList();
       saveAllDataToStorage(false);
     }
@@ -4825,7 +4877,9 @@ document.getElementById("gameLives").textContent="❤️".repeat(Math.max(gameLi
     // 初始化
     loadAllDataFromStorage();
     loadFromGitHub();
+    loadDutyTodayNames();
     setInterval(() => { loadFromGitHub(); }, 5000);
+    setInterval(() => { loadDutyTodayNames(); }, 30000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) loadFromGitHub(); });
     renderHomeConfig();
     renderVacation();
