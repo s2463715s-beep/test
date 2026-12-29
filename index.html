@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>文鼎國二班級小站 v12.2</title>
+  <title>文鼎國二班級小站 v12.3</title>
   <style>
     /* 國二藍色主題：與其他年級區分（2026-12-24） */
     :root {
@@ -623,6 +623,7 @@
     }
     .duty-action-area.show { display: block; }
     .duty-log { font-size: 12px; color: var(--muted); margin-top: 8px; padding-left: 14px; }
+    .duty-reasons { font-size: 13px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 6px 10px; margin-top: 6px; line-height: 1.6; }
 
     .policy-edit-item {
       border: 1px solid #fde68a;
@@ -824,7 +825,7 @@
       <div class="brand-badge">文</div>
       <div>
         <div class="brand-title">文鼎國二班級小站</div>
-        <div class="brand-sub" id="saveStatusSub">補習班班導師管理系統 v12.2</div>
+        <div class="brand-sub" id="saveStatusSub">補習班班導師管理系統 v12.3</div>
       </div>
     </div>
     <div class="header-actions">
@@ -1073,6 +1074,10 @@
             <label for="newDutyCount">需執行次數</label>
             <input type="number" id="newDutyCount" min="1" max="20" value="1" inputmode="numeric" />
           </div>
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label for="newDutyReason">備注原因（選填）</label>
+          <input type="text" id="newDutyReason" placeholder="例如：遲到、未交作業" maxlength="60" />
         </div>
         <button type="button" class="btn-accent" onclick="addDutyStudent()">＋ 新增值日生 / 累加次數</button>
         <div style="margin-top:12px;padding:10px;border:1px solid #fde68a;border-radius:10px;background:#fffbeb;">
@@ -2376,6 +2381,15 @@
     // 5. 值日生系統
     const dutyOptions = ["倒垃圾", "倒回收", "倒廚餘", "3F掃地", "3F拖地", "樓梯", "廁所"];
 
+    // DUTY_REASON_20261229：新增/累加值日生可備注原因，存 item.reasons=[{date,text,count}]，新到舊
+    function dutyReasonEsc(t){return String(t||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+    function dutyAddReason(item, reason, count){
+      const text=String(reason||"").trim().slice(0,60);
+      if(!text) return;
+      const now=new Date();
+      if(!Array.isArray(item.reasons)) item.reasons=[];
+      item.reasons.unshift({date:`${now.getMonth()+1}/${now.getDate()}`, text, count:Number(count)||1});
+    }
     function renderDutyList() {
       const container = document.getElementById("dutyList");
       if (container && container.querySelector(".duty-action-area.show")) return; // 銷次表單開著時不重繪，避免下拉跳掉
@@ -2405,6 +2419,9 @@
                 ` : ""}
               </div>
             </div>
+            ${(Array.isArray(item.reasons)&&item.reasons.length) ? `
+              <div class="duty-reasons">📝 原因：${item.reasons.slice(0,5).map(r=>`${dutyReasonEsc(r.date)} ${dutyReasonEsc(r.text)}${Number(r.count)>1?`（+${Number(r.count)}次）`:""}`).join("；")}${item.reasons.length>5?`；…共 ${item.reasons.length} 筆`:""}</div>
+            ` : ""}
             ${!done ? `
               <div class="duty-action-area" id="duty-form-${item.id}">
                 <label style="font-size:12px;">選擇值日生工作：</label>
@@ -2490,6 +2507,8 @@
     function addDutyStudent() {
       const nameInput = document.getElementById("newDutyName");
       const countInput = document.getElementById("newDutyCount");
+      const reasonInput = document.getElementById("newDutyReason");
+      const reason = reasonInput ? reasonInput.value.trim() : "";
       const name = nameInput.value.trim();
       const count = Number(countInput.value);
 
@@ -2506,11 +2525,15 @@
       const existing = dutyRecords.find(d => d.name === name);
       if (existing) {
         existing.remaining = (Number(existing.remaining) || 0) + count;
+        dutyAddReason(existing, reason, count);
       } else {
-        dutyRecords.unshift({ id: Date.now(), name, remaining: count, logs: [] });
+        const rec = { id: Date.now(), name, remaining: count, logs: [], reasons: [] };
+        dutyAddReason(rec, reason, count);
+        dutyRecords.unshift(rec);
       }
       nameInput.value = "";
       countInput.value = "1";
+      if (reasonInput) reasonInput.value = "";
       renderDutyList();
       saveAllDataToStorage(false);
     }
@@ -2518,6 +2541,11 @@
     function adjustDutyCount(id, delta) {
       const target = dutyRecords.find(d => String(d.id) === String(id));
       if (!target) return;
+      if (delta > 0) {
+        const reason = prompt("備注原因（選填，可留空直接按確定）", "");
+        if (reason === null) return; // 按取消就不加次數
+        dutyAddReason(target, reason, delta);
+      }
       target.remaining = Math.max(0, (Number(target.remaining) || 0) + delta);
       renderDutyList();
       saveAllDataToStorage(false);
