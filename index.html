@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>文鼎國二班級小站 v12.8</title>
+  <title>文鼎國二班級小站 v12.9</title>
   <style>
     /* 國二藍色主題：與其他年級區分（2026-12-24） */
     :root {
@@ -872,7 +872,7 @@
       <div class="brand-badge">文</div>
       <div>
         <div class="brand-title">文鼎國二班級小站</div>
-        <div class="brand-sub" id="saveStatusSub">補習班班導師管理系統 v12.8</div>
+        <div class="brand-sub" id="saveStatusSub">補習班班導師管理系統 v12.9</div>
       </div>
     </div>
     <div class="header-actions">
@@ -1100,7 +1100,7 @@
     <!-- 3. 值日生紀錄 -->
     <section id="tab-duty" class="tab-panel">
       <div class="privacy-note">
-        🧹 <strong>值日生說明：</strong>完成值日生工作後，點選自己名字旁的「我要銷次」，從下拉式選單選擇工作即可扣減 1 次。<strong>一天只能銷一次</strong>（待導師確認也算）。右上角「🔒 導師登入」後可新增名單、改次數或刪除紀錄。
+        🧹 <strong>值日生說明：</strong>完成值日生工作後，點選自己名字旁的「我要銷次」，從下拉式選單選擇工作即可扣減 1 次，固定項目沒有的可以選「✏️ 手動輸入」自己填工作內容。<strong>一天只能銷一次</strong>（待導師確認也算）。右上角「🔒 導師登入」後可新增名單、改次數或刪除紀錄。
       </div>
 
       <div class="teacher-panel" id="teacherDutyPanel">
@@ -1994,7 +1994,7 @@
     }
     function dutyNoteTodayRows(rows) {
       const t = dutyTaipeiMD();
-      dutyTodayNames = new Set((rows || []).filter(r => r[2] === "值日生銷次" && FIXED_DUTY_WORKS.includes(r[3]) && dutyTaipeiMD(r[0]) === t).map(r => r[1]));
+      dutyTodayNames = new Set((rows || []).filter(r => r[2] === "值日生銷次" && isDutyWork(r[3]) && dutyTaipeiMD(r[0]) === t).map(r => r[1]));
     }
     async function loadDutyTodayNames() {
       try {
@@ -2009,6 +2009,9 @@
       alert("⚠ " + (t ? t.name + " " : "") + "今天已經銷過一次了，一天只能銷一次，明天再來。");
     }
     const FIXED_DUTY_WORKS = ["倒垃圾", "倒回收", "倒廚餘", "3F掃地", "3F拖地", "樓梯", "廁所"];
+    // DUTY_MANUAL_WORK_20261230：手動輸入工作以「手動輸入：」開頭送收件匣，待確認/今日判斷/確認扣次都認，防亂按規則不變
+    const DUTY_MANUAL_PREFIX = "手動輸入：";
+    function isDutyWork(w){ return FIXED_DUTY_WORKS.includes(w) || String(w||"").startsWith(DUTY_MANUAL_PREFIX); }
     function getSeenDuty() {
       try { return [...new Set([...confirmedDutyInbox, ...JSON.parse(localStorage.getItem("confirmedDutyInbox")||"[]")])]; }
       catch(e) { return [...confirmedDutyInbox]; }
@@ -2021,9 +2024,9 @@
         const rows = await res.json();
         dutyNoteTodayRows(rows);
         const seenDuty = getSeenDuty();
-        dutyInboxRows = rows.filter(r => r[2] === "值日生銷次" && FIXED_DUTY_WORKS.includes(r[3]) && !seenDuty.includes(r[0]+"|"+r[1]+"|"+r[3]));
+        dutyInboxRows = rows.filter(r => r[2] === "值日生銷次" && isDutyWork(r[3]) && !seenDuty.includes(r[0]+"|"+r[1]+"|"+r[3]));
         el.innerHTML = dutyInboxRows.length ? dutyInboxRows.slice().reverse().map(r =>
-          `<div style="padding:5px 0;border-bottom:1px solid #eee;">${new Date(r[0]).toLocaleString("zh-TW")}｜<b>${r[1]}</b>｜${r[3]}</div>`).join("")
+          `<div style="padding:5px 0;border-bottom:1px solid #eee;">${new Date(r[0]).toLocaleString("zh-TW")}｜<b>${escHtml(r[1])}</b>｜${escHtml(r[3])}</div>`).join("")
           : "目前沒有學生銷次待確認";
       } catch(e) { el.textContent = "讀取失敗，請按重新整理"; }
     }
@@ -2031,7 +2034,7 @@
       if (!dutyInboxRows.length) await loadDutyInbox();
       let count = 0;
       for (const r of dutyInboxRows) {
-        if (!FIXED_DUTY_WORKS.includes(r[3])) continue;
+        if (!isDutyWork(r[3])) continue;
         const d = dutyRecords.find(x => x.name === r[1]);
         const md = dutyTaipeiMD(r[0]);
         // 一天只能銷一次：該日已有任何工作的銷次紀錄就跳過不扣（同日多筆待確認只扣第一筆）
@@ -2541,19 +2544,21 @@
                 <select id="duty-select-${item.id}" onchange="handleDutySelectChange(${item.id})" style="font-size:14px; padding:8px 10px;">
                   <option value="">-- 請選擇工作項目 --</option>
                   ${dutyOptions.map(opt => `<option value="${opt}">${opt}</option>`).join("")}
+                  <option value="__manual__">✏️ 手動輸入（自行填寫）</option>
                 </select>
                 <input
                   type="text"
                   id="duty-custom-${item.id}"
-                  placeholder="請自行輸入完成的工作內容"
-                  style="display:none; margin-top:8px; font-size:14px; padding:8px 10px;"
+                  placeholder="請輸入完成的工作內容（必填，最多30字）"
+                  maxlength="30"
+                  style="display:none; margin-top:8px; font-size:16px; padding:8px 10px;"
                 />
                 <button type="button" class="btn-accent" onclick="submitDutyClear(${item.id})">確認完成並銷 1 次</button>
               </div>
             ` : ""}
             ${(item.logs||[]).length > 0 ? `
               <ul class="duty-log">
-                ${(item.logs||[]).map(l => `<li>${l}</li>`).join("")}
+                ${(item.logs||[]).map(l => `<li>${dutyReasonEsc(l)}</li>`).join("")}
               </ul>
             ` : ""}
           </div>
@@ -2571,7 +2576,7 @@
     function handleDutySelectChange(id) {
       const sel = document.getElementById(`duty-select-${id}`);
       const customInput = document.getElementById(`duty-custom-${id}`);
-      if (sel.value === "自行填入") {
+      if (sel.value === "__manual__" || sel.value === "自行填入") {
         customInput.style.display = "block";
         customInput.focus();
       } else {
@@ -2590,13 +2595,14 @@
         sel.focus();
         return;
       }
-      if (work === "自行填入") {
-        work = customInput.value.trim();
-        if (!work) {
-          alert("請自行輸入完成的工作內容！");
+      if (work === "__manual__" || work === "自行填入") {
+        const manualText = customInput.value.trim().slice(0, 30);
+        if (!manualText) {
+          alert("請輸入完成的工作內容！");
           customInput.focus();
           return;
         }
+        work = DUTY_MANUAL_PREFIX + manualText;
       }
 
       const target = dutyRecords.find(d => String(d.id) === String(id));
